@@ -1,0 +1,24 @@
+# Citation File Format (CFF) 1.2.0
+# Set `date-released` when tagging v0.1.0.
+cff-version: 1.2.0
+title: "Boylenet Triad"
+message: "If you use Boylenet Triad in research, benchmarks, or engineering work, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Boyle
+    given-names: Matthew
+    affiliation: "Boylenet Labs"
+repository-code: "https://github.com/Boylenet-Labs/triad"
+url: "https://github.com/Boylenet-Labs/triad"
+abstract: "Concurrent CPU, integrated Arc GPU (Vulkan 1.4), and NPU 3720 AI workload orchestration on Intel Arrow Lake-S with wrap-safe Intel RAPL pkg/psys power telemetry and silent numerical corruption guards."
+keywords:
+  - heterogeneous-computing
+  - intel-npu
+  - vulkan
+  - openvino
+  - rapl
+  - energy-benchmarking
+  - arrow-lake
+  - ai-inference
+license: Apache-2.0
+version: "0.1.0"
