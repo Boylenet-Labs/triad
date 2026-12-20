@@ -1,0 +1,54 @@
+{
+  "title": "Boylenet Triad: Concurrent CPU, Arc Vulkan 1.4, and NPU 3720 Orchestration with Intel RAPL Power Telemetry on Arrow Lake-S",
+  "upload_type": "software",
+  "publication_date": "2026-12-20",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "apache-2.0",
+  "creators": [
+    {
+      "name": "Boyle, Matthew",
+      "affiliation": "Boylenet Labs"
+    }
+  ],
+  "description": "Lightweight Python toolkit and reproducible hardware study for executing concurrent AI workloads across CPU (6P+8E, 14 cores), integrated Arc GPU (48 EUs, Vulkan 1.4), and NPU 3720 on Intel Core Ultra 5 235T (Arrow Lake-S) systems using wrap-safe on-package Intel RAPL pkg and psys MSR telemetry (never AC wall-meter readings). Release v1.0.0 includes counterbalanced 3-node Arrow Lake-S scaling across NTP-aligned 32.0 s windows (709.51 sent/s embeddings at 2.960x, 23.90 tok/s streamed / 32.62 tok/s kernel eval LLM decode, with throttle_pl1_any=True on all 12/12 per-node measurements and mixed Ollama 0.40.18 / 0.40.12 disclosed) plus a 58-line zero-download ONNX/OpenVINO MatMulInteger int32-to-f16 overflow NaN reproducer and SHA-256-verified JSON receipts.",
+  "keywords": [
+    "Arrow Lake-S",
+    "heterogeneous computing",
+    "Intel NPU 3720",
+    "Vulkan 1.4",
+    "OpenVINO",
+    "Intel RAPL",
+    "MatMulInteger overflow",
+    "energy benchmarking",
+    "reproducible benchmarks",
+    "Boylenet Labs"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Boylenet-Labs/triad",
+      "relation": "isSupplementTo",
+      "scheme": "url",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://github.com/openvinotoolkit/openvino/issues/40411",
+      "relation": "references",
+      "scheme": "url",
+      "resource_type": "other"
+    },
+    {
+      "identifier": "https://github.com/openvinotoolkit/openvino/issues/40715",
+      "relation": "references",
+      "scheme": "url",
+      "resource_type": "other"
+    },
+    {
+      "identifier": "https://github.com/openvinotoolkit/openvino/issues/41305",
+      "relation": "references",
+      "scheme": "url",
+      "resource_type": "other"
+    }
+  ],
+  "notes": "Zenodo archival metadata for Boylenet-Labs/triad release v1.0.0 (first tagged release; includes single-node baseline, PR #2 3-node Arrow Lake-S scaling from 31c281e490c632c8ba0216be8ab9b6e07a77e59f, and PR #3 repository maturity pack from 9faff3b468148f211a9af812057b523cded58ae7; 4/4 receipt SHA-256s verified). Note: pyproject.toml carries 0.1.0. All power figures are on-package Intel RAPL pkg and psys counters, not external AC wall-meter watts."
+}
