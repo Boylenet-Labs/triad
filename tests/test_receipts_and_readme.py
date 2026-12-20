@@ -87,6 +87,26 @@ def test_readme_matches_receipt_metrics_and_methodology() -> None:
     assert f"{s3['correctness']['npu_vs_cpu_fp32_cos_min_across_all_nodes']:.6f}" in readme
     assert s3["correctness"]["all_nodes_passed"] is True
     assert "repro_openvino_matmul_int32_f16_nan.py" in readme
+    assert "same-SKU" in readme
+    assert "25/25 tensors (24/24 transformer layers)" in readme
+    assert "0.4167" in readme and "0.2083" in readme
+    assert "54.324" in readme and "54.652" in readme
+    assert "12/12 per-node measurements" in readme
+
+    # Recompute per-node sums and verify PL1/PROCHOT flags across all 12 measurements
+    meas_count = 0
+    for trial in triad3["counterbalanced_trials"].values():
+        for grp_name in ("single_node", "three_node_sync"):
+            grp = trial[grp_name]
+            per_node = grp["per_node"].values()
+            meas_count += len(per_node)
+            sum_embed = sum(v["embed_win_sent_per_s"] for v in per_node)
+            sum_pkg = sum(v["rapl_pkg_w"] for v in per_node)
+            assert abs(sum_embed - grp["sum_embed_win_sent_per_s"]) <= 0.02
+            assert abs(sum_pkg - grp["combined_rapl_pkg_w"]) <= 0.02
+            assert all(v["throttle_pl1_any"] is True for v in per_node)
+            assert all(v["throttle_prochot_any"] is False for v in per_node)
+    assert meas_count == 12
 
 
 def test_charts_present_and_no_symlinks_anywhere() -> None:

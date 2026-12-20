@@ -93,7 +93,7 @@ All power figures below are **on-package Intel RAPL `pkg` and `psys` platform po
 
 ## 3-Node Concurrent Arrow Lake Triad Scaling (v1.1)
 
-To test multi-node horizontal scaling with **zero shared-package PL1/PL2 contention**, three identical Intel Core Ultra 5 235T (Arrow Lake-S) systems (`arrow_lake_node_a`, `arrow_lake_node_b`, `arrow_lake_node_c`) ran the full concurrent Triad workload simultaneously across **3 counterbalanced trials** (`1→3`, `3→1`, `1→3`) inside NTP-aligned **32.0-second common wall-clock windows** (max `chrony` offset across all trials: **`0.0226 ms`**). Every node verified full Vulkan 1.4 offload (`25/25 layers`, `size_vram == size`) and NPU FP32 parity against CPU FP32 (**`cos_min = 0.999997`** on all three nodes, gate `>= 0.99`).
+To test multi-node horizontal scaling with **zero cross-node shared-package PL1/PL2 contention** (each node still executes within its own per-package PL1 envelope), three same-SKU Intel Core Ultra 5 235T (Arrow Lake-S) systems (`arrow_lake_node_a`, `arrow_lake_node_b`, `arrow_lake_node_c`) ran the full concurrent Triad workload simultaneously across **3 counterbalanced trials** (`1→3`, `3→1`, `1→3`) inside NTP-aligned **32.0-second common wall-clock windows** (max `chrony` offset across all trials: **`0.0226 ms`**). Every node verified full Vulkan 1.4 offload (`25/25 tensors (24/24 transformer layers)`, `size_vram == size`) and NPU FP32 parity against CPU FP32 (**`cos_min = 0.999997`**, `max_abs_diff = 0.261539` across 6 deterministic samples on compiler `524293` on all three nodes, gate `>= 0.99`; differs from v1.0's `0.135443` due to different input sentences).
 
 All power figures below are **combined on-package Intel RAPL `pkg` and `psys` MSR powercap readings**, **NOT external wall-meter measurements**.
 
@@ -113,11 +113,11 @@ All power figures below are **combined on-package Intel RAPL `pkg` and `psys` MS
 
 - **Scaling efficiency vs same-session 1-node mean (`3×` ideal):**
   - Embeddings (common-window): **`2.960×` (`98.68%` of `3×`)** (`stdev = 20.58 sent/s`; `97.10%` of `3×` vs the v1.0 single-node `243.58 sent/s` reference).
-  - Arc Vulkan LLM decode: **`3.003×` (`100.11%` of `3×`)** streamed common-window / **`3.005×` (`100.16%` of `3×`)** kernel eval (`88.48%` of `3×` vs the v1.0 `12.29 tok/s` reference; note `stream=true` inter-request restart overhead accounts for the gap between common-window `tok/s` and kernel `eval_tok/s`, with verified `chunk_to_eval_ratio = 1.0` on every request).
+  - Arc Vulkan LLM decode: **`3.003×` (`100.11%` of `3×`)** streamed common-window / **`3.005×` (`100.16%` of `3×`)** kernel eval (slightly above `100%` is within run-to-run noise, `stdev = 0.37 tok/s`; `88.48%` of `3×` vs the v1.0 `12.29 tok/s` reference; note `stream=true` inter-request overhead/prompt eval accounts for part of the gap between streamed common-window `tok/s` and kernel `eval_tok/s`, GPU active 82–86%, with verified `chunk_to_eval_ratio = 1.0` on every request — not directly timed in the JSON).
 - **Combined Intel RAPL aggregate efficiency (mean of 3 trials):**
   - **`4.050 sent/s/W`** total `pkg` (**`4.937 sent/s/W`** incremental `pkg` above `31.48 W` idle, `+143.70 W` delta).
   - **`2.262 sent/s/W`** total `psys` (**`3.248 sent/s/W`** incremental `psys` above `95.22 W` idle, `+218.43 W` delta).
-- **Honest notes:** Back-to-back Trial 2 (`3→1`) experienced sustained PL1 package power-limit soak (`throttle_pl1_any=True` on all nodes, `PROCHOT=False`, max `65.0°C`), lowering both `t2_3node_sync` (`685.79 sent/s`, `166.46 W` `pkg`) and `t2_1node_b` (`222.22 sent/s`, `54.43 W` `pkg`). Nodes A and B ran Ollama `0.40.18` while Node C ran Ollama `0.40.12` (all with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` so Arrow Lake iGPU is not dropped). Full receipt: [`benchmarks/receipts/triad_3node_scaling.json`](benchmarks/receipts/triad_3node_scaling.json).
+- **Honest notes:** `throttle_pl1_any=True` (`throttle_pl2_any=False`, `throttle_pl4_any=False`, `PROCHOT=False`, max `63.0–65.0°C`) occurred on **all 12/12 per-node measurements across all 6 phases**. Back-to-back sustained PL1 soak reduced per-node power and embedding throughput from `~62–63 W / ~242–250 sent/s` to `~54–56 W / ~222–231 sent/s` on every node running consecutive active phases: `arrow_lake_node_a` in `t1_3node_sync` (`54.324 W`, `228.75 sent/s`), all three nodes in `t2_3node_sync` (`55.37–55.634 W`, `224.84–231.35 sent/s`) and `t2_1node_b` (`54.429 W`, `222.22 sent/s`), and `arrow_lake_node_c` in `t3_3node_sync` (`54.652 W`, `227.97 sent/s`). Nodes A and B ran Ollama `0.40.18` (`460,817,693` bytes) while Node C ran Ollama `0.40.12` (`460,062,719` bytes), all with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` so Arrow Lake iGPU is not dropped. Full receipt: [`benchmarks/receipts/triad_3node_scaling.json`](benchmarks/receipts/triad_3node_scaling.json).
 
 ---
 
@@ -170,7 +170,7 @@ We ran controlled attribution experiments isolating OpenVINO's precision compres
 | `GPU f32` (`INFERENCE_PRECISION_HINT=f32`) | `[[1.0, -1.0]]` | `[[1.0]]` |
 | `GPU` `EXECUTION_MODE_HINT=ACCURACY` | `[[1.0, -1.0]]` | `[[1.0]]` |
 
-Positive control with `x = 50` (unscaled `±51,200 <= 65,504`) stays finite across all five configurations (`1.0`–`1.001953125`).
+Positive control with `x = 50` (unscaled `±51,200 <= 65,504`): with the shipped default `build_model(scale1=1.0 / 122880.0)`, `y1 ≈ ±0.4167` (`±0.416667` fp32 / `±0.417969` fp16), `q2 = Cast(y1, int8) = [0, 0]`, and `out ≈ 0.2083` (`0.208333` fp32 / `0.208984` fp16); in the live OpenVINO run overriding `build_model(scale1=1.0 / 51200.0)` so `y1 = ±1.0`, all five configurations stayed finite (`1.0`–`1.001953125`).
 
 ---
 

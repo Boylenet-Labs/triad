@@ -553,23 +553,26 @@ def make_3node_scaling(triad3: dict) -> Path:
         tot = cv + nv
         ax1.text(
             x[i],
-            tot + 12,
-            f"{tot:.1f}",
+            tot + 16,
+            f"{tot:.2f}",
             ha="center",
             va="bottom",
-            fontsize=8.6,
+            fontsize=8.3,
             fontweight="bold",
             color=PALETTE["ink"],
+            zorder=5,
+            bbox={"boxstyle": "square,pad=0.14", "fc": PALETTE["bg"], "ec": "none", "alpha": 0.92},
         )
         ax1.text(
             x[i],
-            tot + 58,
+            tot + 76,
             f"+{lv:.2f}\ntok/s",
             ha="center",
             va="bottom",
             fontsize=7.6,
             fontweight="bold",
             color=PALETTE["gpu"],
+            zorder=5,
             bbox={"boxstyle": "round,pad=0.2", "fc": "#FFFBEB", "ec": PALETTE["gpu"], "lw": 0.7},
         )
     ax1.set_xticks(x, labels)
@@ -627,7 +630,9 @@ def make_3node_scaling(triad3: dict) -> Path:
     ax2.set_ylabel(
         "Combined power (Watts, on-package Intel RAPL)", fontsize=9.8, color=PALETTE["ink"]
     )
-    ax2.set_title("Combined 3-Node Intel RAPL pkg & psys (NOT wall meter)", fontsize=10.5, pad=10)
+    ax2.set_title(
+        "1-Node Mean vs 3-Node Intel RAPL pkg & psys (NOT wall meter)", fontsize=10.2, pad=10
+    )
     ax2.legend(loc="upper left", frameon=False, fontsize=8.2)
 
     fig.suptitle(
