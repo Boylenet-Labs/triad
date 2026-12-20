@@ -1,5 +1,7 @@
 # Boylenet Triad
 
+*Three compute engines. One system.*
+
 > *"How much useful computation can we extract from hardware people already own?"*
 
 **Triad** is a lightweight Python toolkit and reproducible hardware study for running **concurrent AI workloads across CPU, integrated GPU (Vulkan 1.4), and NPU** on a single consumer Intel Arrow Lake-S system while measuring **on-package Intel RAPL `pkg` and `psys` power** (never external wall-meter watts) and guarding against silent numerical corruption.
