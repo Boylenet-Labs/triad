@@ -91,6 +91,36 @@ All power figures below are **on-package Intel RAPL `pkg` and `psys` platform po
 
 ---
 
+## 3-Node Concurrent Arrow Lake Triad Scaling (v1.1)
+
+To test multi-node horizontal scaling with **zero cross-node shared-package PL1/PL2 contention** (each node still executes within its own per-package PL1 envelope), three same-SKU Intel Core Ultra 5 235T (Arrow Lake-S) systems (`arrow_lake_node_a`, `arrow_lake_node_b`, `arrow_lake_node_c`) ran the full concurrent Triad workload simultaneously across **3 counterbalanced trials** (`1→3`, `3→1`, `1→3`) inside NTP-aligned **32.0-second common wall-clock windows** (max `chrony` offset across all trials: **`0.0226 ms`**). Every node verified full Vulkan 1.4 offload (`25/25 tensors (24/24 transformer layers)`, `size_vram == size`) and NPU FP32 parity against CPU FP32 (**`cos_min = 0.999997`**, `max_abs_diff = 0.261539` across 6 deterministic samples on compiler `524293` on all three nodes, gate `>= 0.99`; differs from v1.0's `0.135443` due to different input sentences).
+
+All power figures below are **combined on-package Intel RAPL `pkg` and `psys` MSR powercap readings**, **NOT external wall-meter measurements**.
+
+![3-Node Concurrent Arrow Lake-S Triad Scaling](charts/triad_3node_scaling.png)
+
+| Phase / Trial | Order | Sync Common-Window `sent/s` | Full-Run Sum `sent/s` | Sync Streamed `tok/s` | Kernel Eval `tok/s` | Combined Intel RAPL `pkg` / `psys` (W) | `sent/s` per Total `pkg` W |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `idle_baseline` (3 nodes) | simultaneous | — | — | — | — | **31.48 W / 95.22 W** | — |
+| `t1_1node_a` (`node_a`) | `1 → 3` | 249.57 | 248.82 | 8.03 | 10.92 | 62.24 W / 110.64 W | 4.01 |
+| `t2_1node_b` (`node_b`) | `3 → 1` | 222.22 | 224.94 | 7.78 | 10.82 | 54.43 W / 97.20 W | 4.08 |
+| `t3_1node_c` (`node_c`) | `1 → 3` | 247.19 | 246.29 | 8.06 | 10.83 | 62.26 W / 111.24 W | 3.97 |
+| **1-Node Mean (A/B/C)** | — | **239.66** | — | **7.96** | **10.86** | **59.64 W / 106.36 W** | **4.02** |
+| `t1_3node_sync` | `1 → 3` | **722.65** | 722.96 | **24.12** | **32.71** | 180.07 W / 320.47 W | 4.01 |
+| `t2_3node_sync` | `3 → 1` | **685.79** | 692.46 | **23.47** | **32.53** | 166.46 W / 300.88 W | 4.12 |
+| `t3_3node_sync` | `1 → 3` | **720.10** | 720.57 | **24.10** | **32.63** | 179.02 W / 319.60 W | 4.02 |
+| **3-Node Mean (3 trials)** | — | **709.51** | **712.00** | **23.90** | **32.62** | **175.18 W / 313.65 W** | **4.05** |
+
+- **Scaling efficiency vs same-session 1-node mean (`3×` ideal):**
+  - Embeddings (common-window): **`2.960×` (`98.68%` of `3×`)** (`stdev = 20.58 sent/s`; `97.10%` of `3×` vs the v1.0 single-node `243.58 sent/s` reference).
+  - Arc Vulkan LLM decode: **`3.003×` (`100.11%` of `3×`)** streamed common-window / **`3.005×` (`100.16%` of `3×`)** kernel eval (slightly above `100%` is within run-to-run noise, `stdev = 0.37 tok/s`; `88.48%` of `3×` vs the v1.0 `12.29 tok/s` reference; note `stream=true` inter-request overhead/prompt eval accounts for part of the gap between streamed common-window `tok/s` and kernel `eval_tok/s`, GPU active 82–86%, with verified `chunk_to_eval_ratio = 1.0` on every request — not directly timed in the JSON).
+- **Combined Intel RAPL aggregate efficiency (mean of 3 trials):**
+  - **`4.050 sent/s/W`** total `pkg` (**`4.937 sent/s/W`** incremental `pkg` above `31.48 W` idle, `+143.70 W` delta).
+  - **`2.262 sent/s/W`** total `psys` (**`3.248 sent/s/W`** incremental `psys` above `95.22 W` idle, `+218.43 W` delta).
+- **Honest notes:** `throttle_pl1_any=True` (`throttle_pl2_any=False`, `throttle_pl4_any=False`, `PROCHOT=False`, max `63.0–65.0°C`) occurred on **all 12/12 per-node measurements across all 6 phases**. Back-to-back sustained PL1 soak reduced per-node power and embedding throughput from `~62–63 W / ~242–250 sent/s` to `~54–56 W / ~222–231 sent/s` on every node running consecutive active phases: `arrow_lake_node_a` in `t1_3node_sync` (`54.324 W`, `228.75 sent/s`), all three nodes in `t2_3node_sync` (`55.37–55.634 W`, `224.84–231.35 sent/s`) and `t2_1node_b` (`54.429 W`, `222.22 sent/s`), and `arrow_lake_node_c` in `t3_3node_sync` (`54.652 W`, `227.97 sent/s`). Nodes A and B ran Ollama `0.40.18` (`460,817,693` bytes) while Node C ran Ollama `0.40.12` (`460,062,719` bytes), all with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` so Arrow Lake iGPU is not dropped. Full receipt: [`benchmarks/receipts/triad_3node_scaling.json`](benchmarks/receipts/triad_3node_scaling.json).
+
+---
+
 ## Correctness Findings: `openvino#40411` & Arc iGPU `f16 NaN` Triage
 
 ![OpenVINO 2026.4.1 Correctness Matrix and MatMulInteger int32 to f16 Overflow](charts/npu_40411_and_f16_matrix.png)
@@ -127,6 +157,20 @@ We ran controlled attribution experiments isolating OpenVINO's precision compres
 | Same defect class as `openvino#41305` (FP16 activation overflow `>65,504.0`) | **Confirmed (distinct op pattern)** | Under `f16` compression, OpenVINO narrows `Convert(int32 → f32)` `MatMulInteger` accumulators into `f16` *before* dequantization scaling (`output_scale`). Valid `CPU f32` values reach **`[-107,629, +120,880]`** in `layer.4/output/dense/MatMul_quant` and **`[-156,570, +228,606]`** in `layer.5/output/dense/MatMul_quant` — overflowing to `±Inf` (`inf=22` on `CPU f16`, `inf=21` on `GPU f16` after `layer.4` cast; `inf=12,288` on `GPU f16` after `layer.5` cast) and propagating through `LayerNorm` / `DynamicQuantizeLinear` into 100% `NaN`. |
 
 **Causal intervention check:** clamping the 36 `Convert(int32 → f32)` `MatMul_quant` output cast inputs to `[-65504, 65504]` eliminates **100% of NaNs** on both `GPU f16` and `CPU f16` (`0/98,304` at `b=1`, `0/589,824` at `b=6`, `cos_min` vs CPU quant `0.9887` at `b=6` due to peak clipping). **Full-accuracy workaround:** pass `{"INFERENCE_PRECISION_HINT": "f32"}` (or `{"EXECUTION_MODE_HINT": "ACCURACY"}`) when running QDQ `MatMulInteger` models on OpenVINO `GPU` or `CPU f16`.
+
+#### Minimal Self-Contained Reproducer (Zero External Downloads)
+
+[`scripts/repro_openvino_matmul_int32_f16_nan.py`](scripts/repro_openvino_matmul_int32_f16_nan.py) (58 lines) constructs a synthetic 2-layer ONNX `MatMulInteger` (`int8 × int8 → int32 → Cast(f32) → Mul(scale)`) graph whose unscaled accumulator reaches `±122,880` (`>65,504.0`) while the scaled output is `±1.0`:
+
+| Config | `y1` (Layer 1 scaled output) | `out` (2-layer output) |
+| --- | --- | --- |
+| `CPU f32` | `[[1.0, -1.0]]` | `[[1.0]]` |
+| `CPU f16` (`INFERENCE_PRECISION_HINT=f16`) | `[[inf, -inf]]` | `[[nan]]` |
+| `GPU` default (`f16`) | `[[inf, -inf]]` | `[[nan]]` |
+| `GPU f32` (`INFERENCE_PRECISION_HINT=f32`) | `[[1.0, -1.0]]` | `[[1.0]]` |
+| `GPU` `EXECUTION_MODE_HINT=ACCURACY` | `[[1.0, -1.0]]` | `[[1.0]]` |
+
+Positive control with `x = 50` (unscaled `±51,200 <= 65,504`): with the shipped default `build_model(scale1=1.0 / 122880.0)`, `y1 ≈ ±0.4167` (`±0.416667` fp32 / `±0.417969` fp16), `q2 = Cast(y1, int8) = [0, 0]`, and `out ≈ 0.2083` (`0.208333` fp32 / `0.208984` fp16); in the live OpenVINO run overriding `build_model(scale1=1.0 / 51200.0)` so `y1 = ±1.0`, all five configurations stayed finite (`1.0`–`1.001953125`).
 
 ---
 

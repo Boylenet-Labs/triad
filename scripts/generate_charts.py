@@ -478,6 +478,186 @@ def make_correctness_and_f16_overflow(npu: dict, triage: dict) -> Path:
     return out
 
 
+def make_3node_scaling(triad3: dict) -> Path:
+    summary = triad3["summary"]
+    s1 = summary["single_node_triad_mean_across_abc"]
+    trials = triad3["counterbalanced_trials"]
+    t_keys = ("trial_1", "trial_2", "trial_3")
+    labels = [
+        "1-Node\nMean\n(A/B/C)",
+        "3-Node\nTrial 1\n(1→3)",
+        "3-Node\nTrial 2\n(3→1)",
+        "3-Node\nTrial 3\n(1→3)",
+    ]
+    x = np.arange(len(labels))
+
+    cpu_vals = [
+        round(
+            float(
+                np.mean(
+                    [
+                        trials[k]["single_node"]["sum_cpu_win_sent_per_s"]
+                        for k in t_keys
+                    ]
+                )
+            ),
+            2,
+        )
+    ] + [trials[k]["three_node_sync"]["sum_cpu_win_sent_per_s"] for k in t_keys]
+    npu_vals = [
+        round(
+            float(
+                np.mean(
+                    [
+                        trials[k]["single_node"]["sum_npu_win_sent_per_s"]
+                        for k in t_keys
+                    ]
+                )
+            ),
+            2,
+        )
+    ] + [trials[k]["three_node_sync"]["sum_npu_win_sent_per_s"] for k in t_keys]
+    llm_vals = [s1["llm_win_tok_per_s"]] + [
+        trials[k]["three_node_sync"]["sum_llm_win_tok_per_s"] for k in t_keys
+    ]
+    pkg_vals = [s1["rapl_pkg_w"]] + [
+        trials[k]["three_node_sync"]["combined_rapl_pkg_w"] for k in t_keys
+    ]
+    psys_vals = [s1["rapl_psys_w"]] + [
+        trials[k]["three_node_sync"]["combined_rapl_psys_w"] for k in t_keys
+    ]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=160)
+    fig.patch.set_facecolor(PALETTE["bg"])
+
+    _style_ax(ax1)
+    ax1.bar(x, cpu_vals, width=0.58, color=PALETTE["cpu"], label="CPU FP32 (b=6) sent/s", zorder=3)
+    ax1.bar(
+        x,
+        npu_vals,
+        width=0.58,
+        bottom=cpu_vals,
+        color=PALETTE["npu"],
+        label="NPU 3720 FP32 (b=1) sent/s",
+        zorder=3,
+    )
+    ax1.axhline(
+        3.0 * s1["embed_win_sent_per_s"],
+        color="#64748B",
+        linestyle="--",
+        linewidth=1.0,
+        zorder=2,
+        label=f"Ideal 3× ({3.0 * s1['embed_win_sent_per_s']:.1f} sent/s)",
+    )
+    for i, (cv, nv, lv) in enumerate(zip(cpu_vals, npu_vals, llm_vals, strict=True)):
+        tot = cv + nv
+        ax1.text(
+            x[i],
+            tot + 16,
+            f"{tot:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.3,
+            fontweight="bold",
+            color=PALETTE["ink"],
+            zorder=5,
+            bbox={"boxstyle": "square,pad=0.14", "fc": PALETTE["bg"], "ec": "none", "alpha": 0.92},
+        )
+        ax1.text(
+            x[i],
+            tot + 76,
+            f"+{lv:.2f}\ntok/s",
+            ha="center",
+            va="bottom",
+            fontsize=7.6,
+            fontweight="bold",
+            color=PALETTE["gpu"],
+            zorder=5,
+            bbox={"boxstyle": "round,pad=0.2", "fc": "#FFFBEB", "ec": PALETTE["gpu"], "lw": 0.7},
+        )
+    ax1.set_xticks(x, labels)
+    peak_embed = max(
+        3.0 * s1["embed_win_sent_per_s"],
+        max(c + n for c, n in zip(cpu_vals, npu_vals, strict=True)),
+    )
+    ax1.set_ylim(0, peak_embed * 1.44)
+    ax1.set_ylabel(
+        "Synchronized common-window throughput (sent/s)", fontsize=9.8, color=PALETTE["ink"]
+    )
+    eff = summary["scaling_vs_same_session_1node_mean"]["embed_efficiency_pct_of_3x"]
+    ax1.set_title(f"3-Node Sync Throughput ({eff:.1f}% of 3× Scaling)", fontsize=10.5, pad=10)
+    ax1.legend(loc="upper center", ncol=2, frameon=False, fontsize=8.0)
+
+    _style_ax(ax2)
+    w = 0.35
+    ax2.bar(
+        x - w / 2,
+        pkg_vals,
+        width=w,
+        color=PALETTE["pkg"],
+        label="Combined Intel RAPL pkg (W)",
+        zorder=3,
+    )
+    ax2.bar(
+        x + w / 2,
+        psys_vals,
+        width=w,
+        color=PALETTE["psys"],
+        label="Combined Intel RAPL psys (W)",
+        zorder=3,
+    )
+    for i, (pw, sw) in enumerate(zip(pkg_vals, psys_vals, strict=True)):
+        ax2.text(
+            x[i] - w / 2,
+            pw + 5,
+            f"{pw:.1f}",
+            ha="center",
+            va="bottom",
+            fontsize=7.8,
+            color=PALETTE["pkg"],
+        )
+        ax2.text(
+            x[i] + w / 2,
+            sw + 5,
+            f"{sw:.1f}",
+            ha="center",
+            va="bottom",
+            fontsize=7.8,
+            color=PALETTE["psys"],
+        )
+    ax2.set_xticks(x, labels)
+    ax2.set_ylim(0, max(psys_vals) * 1.24)
+    ax2.set_ylabel(
+        "Combined power (Watts, on-package Intel RAPL)", fontsize=9.8, color=PALETTE["ink"]
+    )
+    ax2.set_title(
+        "1-Node Mean vs 3-Node Intel RAPL pkg & psys (NOT wall meter)", fontsize=10.2, pad=10
+    )
+    ax2.legend(loc="upper left", frameon=False, fontsize=8.2)
+
+    fig.suptitle(
+        "3-Node Concurrent Arrow Lake-S Triad Scaling (NTP-Aligned Common Window)",
+        fontsize=12.4,
+        fontweight="bold",
+        color=PALETTE["ink"],
+        y=0.98,
+    )
+    fig.text(
+        0.5,
+        0.01,
+        "Source: benchmarks/receipts/triad_3node_scaling.json | "
+        "3 counterbalanced trials; on-package Intel RAPL pkg/psys (not external wall meter).",
+        ha="center",
+        fontsize=8,
+        color="#64748B",
+    )
+    plt.tight_layout(rect=(0, 0.035, 1, 0.94))
+    out = CHARTS / "triad_3node_scaling.png"
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     CHARTS.mkdir(parents=True, exist_ok=True)
     triad = json.loads((RECEIPTS / "arrow_lake_triad_benchmark.json").read_text(encoding="utf-8"))
@@ -489,6 +669,10 @@ def main() -> None:
         make_retention_and_additivity(triad),
         make_correctness_and_f16_overflow(npu, triage),
     ]
+    triad3_path = RECEIPTS / "triad_3node_scaling.json"
+    if triad3_path.is_file():
+        triad3 = json.loads(triad3_path.read_text(encoding="utf-8"))
+        paths.append(make_3node_scaling(triad3))
     for p in paths:
         print(f"WROTE {p.relative_to(ROOT)} ({p.stat().st_size} bytes)")
 
