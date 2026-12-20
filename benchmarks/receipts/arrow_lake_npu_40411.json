@@ -1,0 +1,999 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "platform": {
+    "cpu": "Intel(R) Core(TM) Ultra 5 235T (6P+8E, 14 cores, Arrow Lake-S)",
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "Linux 7.0.0",
+    "openvino_version": "2026.4.1-22982-e213a147257-releases/2026/4",
+    "python_packages": {
+      "openvino": "2026.4.1",
+      "tokenizers": "0.23.3",
+      "numpy": "2.5.5"
+    },
+    "npu_pci": "00:0b.0 Processing accelerators [1200]: Intel Corporation Arrow Lake NPU [8086:ad1d], driver intel_vpu",
+    "npu_userspace": {
+      "intel-level-zero-npu": "1.39.1.20261119-44517102376~ubuntu26.04",
+      "intel-driver-compiler-npu": "1.39.1.20261119-44517102376~ubuntu26.04",
+      "intel-fw-npu": "1.39.1.20261119-44517102376~ubuntu26.04",
+      "libze1": "1.28.2-2"
+    },
+    "igpu_pci": "00:02.0 VGA compatible controller [0300]: Intel Corporation Arrow Lake-S [Intel Graphics] [8086:7d67], driver i915",
+    "igpu_userspace": {
+      "libze-intel-gpu1": "26.05.37020.3-1",
+      "intel-opencl-icd": "26.05.37020.3-1",
+      "mesa-vulkan-drivers": "26.2.4-1ubuntu1~26.04.1",
+      "libvulkan1": "1.4.341.0-1",
+      "vulkan_device_0": "Intel(R) Graphics (ARL) (0x8086:0x7d67, Vulkan API 1.4.354, conformance 1.4.0.0)"
+    }
+  },
+  "device_properties": {
+    "CPU": {
+      "FULL_DEVICE_NAME": "Intel(R) Core(TM) Ultra 5 235T",
+      "DEVICE_ARCHITECTURE": "intel64",
+      "DEVICE_TYPE": "Type.INTEGRATED",
+      "OPTIMIZATION_CAPABILITIES": "['BF16', 'FP32', 'FP16', 'INT8', 'BIN', 'EXPORT_IMPORT']"
+    },
+    "GPU": {
+      "FULL_DEVICE_NAME": "Intel(R) Graphics (iGPU)",
+      "DEVICE_ARCHITECTURE": "GPU: vendor=0x8086 arch=v12.70.4",
+      "DEVICE_TYPE": "Type.INTEGRATED",
+      "OPTIMIZATION_CAPABILITIES": "['FP32', 'BIN', 'FP16', 'INT8', 'GPU_USM_MEMORY', 'EXPORT_IMPORT']",
+      "GPU_EXECUTION_UNITS_COUNT": "48",
+      "DEVICE_GOPS": "{<Type: 'float16'>: 3072.0, <Type: 'float32'>: 1536.0, <Type: 'int8_t'>: 6144.0, <Type: 'uint8_t'>: 6144.0}"
+    },
+    "NPU": {
+      "FULL_DEVICE_NAME": "Intel(R) AI Boost",
+      "DEVICE_ARCHITECTURE": "3720",
+      "DEVICE_TYPE": "Type.INTEGRATED",
+      "OPTIMIZATION_CAPABILITIES": "['FP16', 'INT8', 'EXPORT_IMPORT']",
+      "NPU_COMPILER_VERSION": "524293",
+      "NPU_DRIVER_VERSION": "1795088636",
+      "NPU_DEVICE_TOTAL_MEM_SIZE": "32333737984",
+      "NPU_TILES": "-1",
+      "DEVICE_GOPS": "{<Type: 'bfloat16'>: 0.0, <Type: 'float16'>: 6690.13330078125, <Type: 'float32'>: 0.0, <Type: 'int8_t'>: 13380.2666015625, <Type: 'uint8_t'>: 13380.2666015625}",
+      "NPU_COMPILER_TYPE": "CompilerType.DRIVER"
+    }
+  },
+  "sha256_verified": {
+    "model.onnx": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+    "model_quantized.onnx": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+    "tokenizer.json": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+  },
+  "token_lengths": [
+    46,
+    62,
+    55,
+    58,
+    54,
+    55
+  ],
+  "gate": 0.99,
+  "cpu_fp32_ref_slices": {
+    "row0_tok0_5": [
+      -0.052411,
+      0.412897,
+      0.279625,
+      0.481771,
+      0.270937
+    ],
+    "row1_tok0_5": [
+      -0.34938,
+      0.100871,
+      0.055913,
+      0.044774,
+      0.146608
+    ],
+    "token_lengths": [
+      46,
+      62,
+      55,
+      58,
+      54,
+      55
+    ]
+  },
+  "cells": [
+    {
+      "tag": "cpu_fp32_b1_ref",
+      "device": "CPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": null,
+      "infer_s": null,
+      "npu_busy_delta_us": null,
+      "cos_vs_ref": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cos_min": 1.0,
+      "cos_mean": 1.0,
+      "max_abs_diff": 0.0,
+      "mean_abs_diff": 0.0,
+      "allclose_1e1": true,
+      "verdict": "REFERENCE"
+    },
+    {
+      "tag": "cpu_fp32_b2",
+      "device": "CPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 2,
+      "compile_s": 0.122,
+      "infer_s": 0.0574,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cos_min": 1.0,
+      "cos_mean": 1.0,
+      "max_abs_diff": 0.0,
+      "mean_abs_diff": 0.0,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "cpu_fp32_b6",
+      "device": "CPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 0.124,
+      "infer_s": 0.0543,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cos_min": 1.0,
+      "cos_mean": 1.0,
+      "max_abs_diff": 0.0,
+      "mean_abs_diff": 0.0,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "cpu_quant_b1",
+      "device": "CPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": 0.309,
+      "infer_s": 0.0809,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        0.987687,
+        0.991384,
+        0.992123,
+        0.99268,
+        0.989112,
+        0.990286
+      ],
+      "cos_min": 0.987687,
+      "cos_mean": 0.990545,
+      "max_abs_diff": 5.832914,
+      "mean_abs_diff": 0.09332,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "cpu_quant_b6",
+      "device": "CPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 0.31,
+      "infer_s": 0.0764,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        0.991531,
+        0.988355,
+        0.991295,
+        0.991446,
+        0.986596,
+        0.990495
+      ],
+      "cos_min": 0.986596,
+      "cos_mean": 0.989953,
+      "max_abs_diff": 5.83809,
+      "mean_abs_diff": 0.09355,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "gpu_fp32_b1",
+      "device": "GPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": 1.205,
+      "infer_s": 0.0458,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        0.999996,
+        0.999998,
+        0.999998,
+        0.999997,
+        0.999996,
+        0.999998
+      ],
+      "cos_min": 0.999996,
+      "cos_mean": 0.999997,
+      "max_abs_diff": 0.146738,
+      "mean_abs_diff": 0.000886,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "gpu_fp32_b2",
+      "device": "GPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 2,
+      "compile_s": 0.653,
+      "infer_s": 0.0398,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        0.999996,
+        0.999998,
+        0.999998,
+        0.999997,
+        0.999996,
+        0.999998
+      ],
+      "cos_min": 0.999996,
+      "cos_mean": 0.999997,
+      "max_abs_diff": 0.146738,
+      "mean_abs_diff": 0.000886,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "gpu_fp32_b6",
+      "device": "GPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 0.574,
+      "infer_s": 0.0379,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        0.999996,
+        0.999998,
+        0.999998,
+        0.999997,
+        0.999996,
+        0.999998
+      ],
+      "cos_min": 0.999996,
+      "cos_mean": 0.999997,
+      "max_abs_diff": 0.146738,
+      "mean_abs_diff": 0.000886,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "gpu_quant_b1",
+      "device": "GPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": 0.864,
+      "infer_s": 2.0636,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "cos_min": null,
+      "cos_mean": null,
+      "max_abs_diff": null,
+      "mean_abs_diff": null,
+      "allclose_1e1": false,
+      "verdict": "FAIL",
+      "nan_count": 98304,
+      "total_elements": 98304
+    },
+    {
+      "tag": "gpu_quant_b6",
+      "device": "GPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 0.886,
+      "infer_s": 3.9404,
+      "npu_busy_delta_us": 0,
+      "cos_vs_ref": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "cos_min": null,
+      "cos_mean": null,
+      "max_abs_diff": null,
+      "mean_abs_diff": null,
+      "allclose_1e1": false,
+      "verdict": "FAIL",
+      "nan_count": 589824,
+      "total_elements": 589824
+    },
+    {
+      "tag": "npu_default_fp32_b1",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": 0.953,
+      "infer_s": 0.0973,
+      "npu_busy_delta_us": 82134,
+      "cos_vs_ref": [
+        0.999998,
+        0.999998,
+        0.999998,
+        0.999998,
+        0.999996,
+        0.999998
+      ],
+      "cos_min": 0.999996,
+      "cos_mean": 0.999998,
+      "max_abs_diff": 0.135443,
+      "mean_abs_diff": 0.000702,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "npu_default_fp32_b2",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 2,
+      "compile_s": 1.254,
+      "infer_s": 0.1014,
+      "npu_busy_delta_us": 87981,
+      "cos_vs_ref": [
+        0.386983,
+        0.46229,
+        0.320548,
+        0.371904,
+        0.356144,
+        0.384286
+      ],
+      "cos_min": 0.320548,
+      "cos_mean": 0.380359,
+      "max_abs_diff": 5.01127,
+      "mean_abs_diff": 0.219832,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_fp32_b3",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 3,
+      "compile_s": 1.563,
+      "infer_s": 0.1065,
+      "npu_busy_delta_us": 92863,
+      "cos_vs_ref": [
+        0.425547,
+        0.451077,
+        0.372854,
+        0.316282,
+        0.384464,
+        0.407506
+      ],
+      "cos_min": 0.316282,
+      "cos_mean": 0.392955,
+      "max_abs_diff": 5.164834,
+      "mean_abs_diff": 0.217615,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_fp32_b4",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 4,
+      "compile_s": 1.903,
+      "infer_s": 0.1262,
+      "npu_busy_delta_us": 112252,
+      "cos_vs_ref": [
+        0.430644,
+        0.463272,
+        0.389587,
+        0.368286,
+        0.399339,
+        0.42113
+      ],
+      "cos_min": 0.368286,
+      "cos_mean": 0.412043,
+      "max_abs_diff": 5.077432,
+      "mean_abs_diff": 0.218369,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_fp32_b5",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 5,
+      "compile_s": 2.044,
+      "infer_s": 0.1512,
+      "npu_busy_delta_us": 132690,
+      "cos_vs_ref": [
+        0.426114,
+        0.469037,
+        0.379352,
+        0.343344,
+        0.418979,
+        0.391293
+      ],
+      "cos_min": 0.343344,
+      "cos_mean": 0.404687,
+      "max_abs_diff": 5.179971,
+      "mean_abs_diff": 0.218667,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_fp32_b6",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 2.333,
+      "infer_s": 0.1051,
+      "npu_busy_delta_us": 87350,
+      "cos_vs_ref": [
+        0.464034,
+        0.480073,
+        0.394946,
+        0.347523,
+        0.402154,
+        0.414018
+      ],
+      "cos_min": 0.347523,
+      "cos_mean": 0.417125,
+      "max_abs_diff": 5.133584,
+      "mean_abs_diff": 0.212147,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_quant_b1",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 1,
+      "compile_s": 1.487,
+      "infer_s": 0.2145,
+      "npu_busy_delta_us": 201256,
+      "cos_vs_ref": [
+        0.331547,
+        0.35372,
+        0.248543,
+        0.238512,
+        0.382457,
+        0.448893
+      ],
+      "cos_min": 0.238512,
+      "cos_mean": 0.333945,
+      "max_abs_diff": 6.19752,
+      "mean_abs_diff": 0.237672,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_quant_b2",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 2,
+      "compile_s": 2.848,
+      "infer_s": 0.243,
+      "npu_busy_delta_us": 227191,
+      "cos_vs_ref": [
+        0.405524,
+        0.342516,
+        0.26221,
+        0.238407,
+        0.430013,
+        0.408352
+      ],
+      "cos_min": 0.238407,
+      "cos_mean": 0.347837,
+      "max_abs_diff": 6.437732,
+      "mean_abs_diff": 0.237672,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_default_quant_b6",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "default",
+      "batch": 6,
+      "compile_s": 7.77,
+      "infer_s": 0.2585,
+      "npu_busy_delta_us": 235594,
+      "cos_vs_ref": [
+        0.455935,
+        0.380246,
+        0.362439,
+        0.244643,
+        0.449256,
+        0.425971
+      ],
+      "cos_min": 0.244643,
+      "cos_mean": 0.386415,
+      "max_abs_diff": 6.4182,
+      "mean_abs_diff": 0.233953,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_driver_fp32_b1",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "driver",
+      "batch": 1,
+      "compile_s": 0.656,
+      "infer_s": 0.0514,
+      "npu_busy_delta_us": 39112,
+      "cos_vs_ref": [
+        0.999998,
+        0.999998,
+        0.999998,
+        0.999998,
+        0.999996,
+        0.999998
+      ],
+      "cos_min": 0.999996,
+      "cos_mean": 0.999998,
+      "max_abs_diff": 0.135443,
+      "mean_abs_diff": 0.000702,
+      "allclose_1e1": true,
+      "verdict": "PASS"
+    },
+    {
+      "tag": "npu_driver_fp32_b2",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "driver",
+      "batch": 2,
+      "compile_s": 1.248,
+      "infer_s": 0.1009,
+      "npu_busy_delta_us": 87988,
+      "cos_vs_ref": [
+        0.386983,
+        0.46229,
+        0.320548,
+        0.371904,
+        0.356144,
+        0.384286
+      ],
+      "cos_min": 0.320548,
+      "cos_mean": 0.380359,
+      "max_abs_diff": 5.01127,
+      "mean_abs_diff": 0.219832,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_driver_fp32_b6",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "driver",
+      "batch": 6,
+      "compile_s": 2.35,
+      "infer_s": 0.1051,
+      "npu_busy_delta_us": 87451,
+      "cos_vs_ref": [
+        0.464034,
+        0.480073,
+        0.394946,
+        0.347523,
+        0.402154,
+        0.414018
+      ],
+      "cos_min": 0.347523,
+      "cos_mean": 0.417125,
+      "max_abs_diff": 5.133584,
+      "mean_abs_diff": 0.212147,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_driver_quant_b1",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "driver",
+      "batch": 1,
+      "compile_s": 1.448,
+      "infer_s": 0.2145,
+      "npu_busy_delta_us": 201258,
+      "cos_vs_ref": [
+        0.331547,
+        0.35372,
+        0.248543,
+        0.238512,
+        0.382457,
+        0.448893
+      ],
+      "cos_min": 0.238512,
+      "cos_mean": 0.333945,
+      "max_abs_diff": 6.19752,
+      "mean_abs_diff": 0.237672,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_driver_quant_b6",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "driver",
+      "batch": 6,
+      "compile_s": 7.742,
+      "infer_s": 0.2582,
+      "npu_busy_delta_us": 235547,
+      "cos_vs_ref": [
+        0.455935,
+        0.380246,
+        0.362439,
+        0.244643,
+        0.449256,
+        0.425971
+      ],
+      "cos_min": 0.244643,
+      "cos_mean": 0.386415,
+      "max_abs_diff": 6.4182,
+      "mean_abs_diff": 0.233953,
+      "allclose_1e1": false,
+      "verdict": "FAIL"
+    },
+    {
+      "tag": "npu_plugin_fp32_b1",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "plugin",
+      "batch": 1,
+      "verdict": "ERROR",
+      "error_summary": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (absent; system package installs it under /usr/lib/x86_64-linux-gnu/)."
+    },
+    {
+      "tag": "npu_plugin_fp32_b2",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "plugin",
+      "batch": 2,
+      "verdict": "ERROR",
+      "error_summary": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (absent; system package installs it under /usr/lib/x86_64-linux-gnu/)."
+    },
+    {
+      "tag": "npu_plugin_fp32_b6",
+      "device": "NPU",
+      "model": "model.onnx",
+      "compiler": "plugin",
+      "batch": 6,
+      "verdict": "ERROR",
+      "error_summary": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (absent; system package installs it under /usr/lib/x86_64-linux-gnu/)."
+    },
+    {
+      "tag": "npu_plugin_quant_b1",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "plugin",
+      "batch": 1,
+      "verdict": "ERROR",
+      "error_summary": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (absent; system package installs it under /usr/lib/x86_64-linux-gnu/)."
+    },
+    {
+      "tag": "npu_plugin_quant_b6",
+      "device": "NPU",
+      "model": "model_quantized.onnx",
+      "compiler": "plugin",
+      "batch": 6,
+      "verdict": "ERROR",
+      "error_summary": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (absent; system package installs it under /usr/lib/x86_64-linux-gnu/)."
+    }
+  ],
+  "odd_b_identical_row_test": [
+    {
+      "batch": 1,
+      "row_cos_vs_cpu_s0": [
+        0.999998
+      ],
+      "row_clusters": [
+        0
+      ],
+      "distinct_outputs": 1,
+      "row0_max_diff_vs_cpu": 0.080147385597229,
+      "row_pairwise_max_diff": [
+        [
+          0.0
+        ]
+      ]
+    },
+    {
+      "batch": 2,
+      "row_cos_vs_cpu_s0": [
+        0.386983,
+        0.386983
+      ],
+      "row_clusters": [
+        0,
+        0
+      ],
+      "distinct_outputs": 1,
+      "row0_max_diff_vs_cpu": 5.011269569396973,
+      "row_pairwise_max_diff": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "batch": 3,
+      "row_cos_vs_cpu_s0": [
+        0.425547,
+        0.408561,
+        0.516406
+      ],
+      "row_clusters": [
+        0,
+        1,
+        2
+      ],
+      "distinct_outputs": 3,
+      "row0_max_diff_vs_cpu": 5.164834022521973,
+      "row_pairwise_max_diff": [
+        [
+          0.0,
+          1.44727,
+          4.66846
+        ],
+        [
+          1.44727,
+          0.0,
+          4.229
+        ],
+        [
+          4.66846,
+          4.229,
+          0.0
+        ]
+      ]
+    },
+    {
+      "batch": 4,
+      "row_cos_vs_cpu_s0": [
+        0.430644,
+        0.430644,
+        0.430644,
+        0.430644
+      ],
+      "row_clusters": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "distinct_outputs": 1,
+      "row0_max_diff_vs_cpu": 5.077431678771973,
+      "row_pairwise_max_diff": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "batch": 5,
+      "row_cos_vs_cpu_s0": [
+        0.426114,
+        0.49287,
+        0.458279,
+        0.492781,
+        0.469846
+      ],
+      "row_clusters": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "distinct_outputs": 5,
+      "row0_max_diff_vs_cpu": 5.179970741271973,
+      "row_pairwise_max_diff": [
+        [
+          0.0,
+          0.36523,
+          3.19775,
+          2.54102,
+          3.0957
+        ],
+        [
+          0.36523,
+          0.0,
+          3.44678,
+          2.771,
+          3.24365
+        ],
+        [
+          3.19775,
+          3.44678,
+          0.0,
+          0.96875,
+          1.21094
+        ],
+        [
+          2.54102,
+          2.771,
+          0.96875,
+          0.0,
+          0.7793
+        ],
+        [
+          3.0957,
+          3.24365,
+          1.21094,
+          0.7793,
+          0.0
+        ]
+      ]
+    },
+    {
+      "batch": 6,
+      "row_cos_vs_cpu_s0": [
+        0.464034,
+        0.462982,
+        0.474114,
+        0.464034,
+        0.462982,
+        0.474114
+      ],
+      "row_clusters": [
+        0,
+        1,
+        2,
+        0,
+        1,
+        2
+      ],
+      "distinct_outputs": 3,
+      "row0_max_diff_vs_cpu": 5.133584022521973,
+      "row_pairwise_max_diff": [
+        [
+          0.0,
+          1.27344,
+          3.47461,
+          0.0,
+          1.27344,
+          3.47461
+        ],
+        [
+          1.27344,
+          0.0,
+          3.70312,
+          1.27344,
+          0.0,
+          3.70312
+        ],
+        [
+          3.47461,
+          3.70312,
+          0.0,
+          3.47461,
+          3.70312,
+          0.0
+        ],
+        [
+          0.0,
+          1.27344,
+          3.47461,
+          0.0,
+          1.27344,
+          3.47461
+        ],
+        [
+          1.27344,
+          0.0,
+          3.70312,
+          1.27344,
+          0.0,
+          3.70312
+        ],
+        [
+          3.47461,
+          3.70312,
+          0.0,
+          3.47461,
+          3.70312,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "npu_concurrent_b1_test": {
+    "cos_min": 0.999996,
+    "cos_mean": 0.999998,
+    "max_abs_diff": 0.135443,
+    "allclose_1e1": true,
+    "verdict": "PASS"
+  },
+  "npu_sequential_infer_request_b1_test": {
+    "cos_min": 0.999996,
+    "cos_mean": 0.999998,
+    "max_abs_diff": 0.135443,
+    "allclose_1e1": true,
+    "verdict": "PASS"
+  },
+  "static_batch1_weights_only_int8_observation": {
+    "model_class": "OpenVINO/bge-m3-int8-ov",
+    "static_shape": "[1, 256]",
+    "quant_format": "weights-only INT8 (u8, group_size=-1, 0 FakeQuantize ops, 144 MatMul)",
+    "caveat": "Tested static batch=1, weights-only INT8 (0 FakeQuantize) avoided both observed openvino#40411 failure modes across evaluated inputs. This is an empirical observation for the tested model/driver/inputs, not a universal safety guarantee."
+  },
+  "comparison_vs_upstream_40411_windows": {
+    "upstream_issue": "https://github.com/openvinotoolkit/openvino/issues/40411",
+    "upstream_windows_driver_4778_compiler": 524289,
+    "upstream_windows_driver_5540_compiler": 524291,
+    "linux_driver_1_39_1_compiler": 524293,
+    "reproduces_regime1_fp32_batch_ge_2": true,
+    "reproduces_odd_b_law": true,
+    "reproduces_regime2_quantized_all_batches": true,
+    "fp32_batch1_exact": true,
+    "concurrent_b1_async_workaround_exact": true,
+    "sequential_infer_request_b1_exact": true,
+    "note_plugin_compiler": "PyPI openvino==2026.4.1 Linux wheel looks for libopenvino_intel_npu_compiler_loader.so inside site-packages/openvino/libs/ (missing), so CompilerType.PLUGIN errors; default resolves to CompilerType.DRIVER (524293). System package installed the loader in /usr/lib/x86_64-linux-gnu/."
+  }
+}

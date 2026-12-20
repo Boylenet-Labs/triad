@@ -1,0 +1,343 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "platform": "Intel Core Ultra 5 235T (6P+8E, Arrow Lake-S, 35W base TDP class), Ubuntu 26.04.1 LTS, Linux 7.0.0",
+  "meter_methodology": "All power figures come from on-package Intel RAPL counters (pkg and psys domains, 12-second aligned interval averages, plus 30-second core/uncore splits where updated). These are NOT external wall-meter measurements.",
+  "workloads": {
+    "cpu": "OpenVINO CPU FP32 Xenova/all-MiniLM-L6-v2 batch=6, seq=256, AsyncInferQueue(jobs=4), THROUGHPUT",
+    "arc_vulkan_1_4": "Ollama 0.40.18 Vulkan backend (Mesa 26.2.4, Vulkan 1.4.354), qwen2.5-coder:0.5b, num_predict=256, temperature=0, Vulkan0 Intel(R) Graphics (ARL) (25/25 tensors incl. 24/24 layers offloaded)",
+    "npu_3720": "OpenVINO NPU FP32 Xenova/all-MiniLM-L6-v2 batch=1 (openvino#40411 workaround), seq=256, AsyncInferQueue(jobs=4), THROUGHPUT"
+  },
+  "vulkan_offload_verification": [
+    "inference compute library=Vulkan name=Vulkan0 description=\"Intel(R) Graphics (ARL)\" pci_id=0000:00:02.0 type=iGPU total=\"22.6 GiB\" available=\"20.3 GiB\"",
+    "load_tensors: offloaded 25/25 layers to GPU",
+    "load_tensors: Vulkan0 model buffer size = 373.71 MiB",
+    "llama_kv_cache: Vulkan0 KV buffer size = 48.00 MiB"
+  ],
+  "phases": {
+    "idle_baseline": {
+      "hw_summary": {
+        "window_t_start": 1797783304.142,
+        "window_t_end": 1797783319.817,
+        "window_dt_s": 15.676,
+        "cpu_util_pct": 1.45,
+        "cpu_mhz_mean": 1105.0,
+        "cpu_mhz_max": 4808.0,
+        "pkg_temp_c_mean": 38.5,
+        "pkg_temp_c_max": 41.0,
+        "npu_busy_delta_us": 0,
+        "npu_util_pct": 0.0,
+        "npu_mhz_mean": 0.0,
+        "npu_mhz_max": 0,
+        "gpu_rc6_delta_ms": 15676,
+        "gpu_active_pct": 0.0,
+        "gpu_act_mhz_mean": 0.0,
+        "gpu_act_mhz_max": 0,
+        "throttle_pl1_any": false,
+        "throttle_pl2_any": false,
+        "throttle_pl4_any": false,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 12.21,
+        "psys_w": 34.46
+      },
+      "cpu_result": null,
+      "npu_result": null,
+      "arc_vulkan_result": null
+    },
+    "solo_cpu": {
+      "hw_summary": {
+        "window_t_start": 1797783333.538,
+        "window_t_end": 1797783358.717,
+        "window_dt_s": 25.179,
+        "cpu_util_pct": 85.88,
+        "cpu_mhz_mean": 3436.3,
+        "cpu_mhz_max": 4400.0,
+        "pkg_temp_c_mean": 59.0,
+        "pkg_temp_c_max": 66.0,
+        "npu_busy_delta_us": 0,
+        "npu_util_pct": 0.0,
+        "npu_mhz_mean": 0.0,
+        "npu_mhz_max": 0,
+        "gpu_rc6_delta_ms": 25180,
+        "gpu_active_pct": 0.0,
+        "gpu_act_mhz_mean": 0.0,
+        "gpu_act_mhz_max": 0,
+        "throttle_pl1_any": true,
+        "throttle_pl2_any": true,
+        "throttle_pl4_any": false,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 74.75,
+        "psys_w": 127.89,
+        "subdomain_30s_window": {
+          "pkg_w": 61.4,
+          "core_w": 53.69,
+          "uncore_w": 0.0,
+          "psys_w": 107.91,
+          "note": "30s window ending t=365.1 includes ~5s post-phase cooldown"
+        }
+      },
+      "cpu_result": {
+        "device": "CPU",
+        "batch": 6,
+        "jobs": 4,
+        "duration_s": 25.5217,
+        "inferences": 652,
+        "sentences": 3912,
+        "infer_per_s": 25.55,
+        "sent_per_s": 153.28
+      },
+      "npu_result": null,
+      "arc_vulkan_result": null
+    },
+    "solo_arc_vulkan": {
+      "hw_summary": {
+        "window_t_start": 1797783365.057,
+        "window_t_end": 1797783390.903,
+        "window_dt_s": 25.845,
+        "cpu_util_pct": 13.47,
+        "cpu_mhz_mean": 1766.3,
+        "cpu_mhz_max": 4813.1,
+        "pkg_temp_c_mean": 44.8,
+        "pkg_temp_c_max": 46.0,
+        "npu_busy_delta_us": 0,
+        "npu_util_pct": 0.0,
+        "npu_mhz_mean": 0.0,
+        "npu_mhz_max": 0,
+        "gpu_rc6_delta_ms": 10514,
+        "gpu_active_pct": 59.32,
+        "gpu_act_mhz_mean": 489.6,
+        "gpu_act_mhz_max": 2000,
+        "throttle_pl1_any": false,
+        "throttle_pl2_any": false,
+        "throttle_pl4_any": true,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 21.73,
+        "psys_w": 49.89,
+        "subdomain_30s_window": {
+          "pkg_w": 20.17,
+          "core_w": 10.57,
+          "uncore_w": 2.09,
+          "psys_w": 47.49
+        }
+      },
+      "cpu_result": null,
+      "npu_result": null,
+      "arc_vulkan_result": {
+        "requests": 3,
+        "duration_s": 35.0002,
+        "eval_tokens": 768,
+        "eval_tok_per_s_kernel": 22.05,
+        "eval_tok_per_s_wall": 21.94,
+        "prompt_tokens": 186,
+        "prompt_tok_per_s_kernel": 1343.15
+      }
+    },
+    "solo_npu_3720": {
+      "hw_summary": {
+        "window_t_start": 1797783405.971,
+        "window_t_end": 1797783431.72,
+        "window_dt_s": 25.75,
+        "cpu_util_pct": 1.63,
+        "cpu_mhz_mean": 1211.7,
+        "cpu_mhz_max": 4799.7,
+        "pkg_temp_c_mean": 41.5,
+        "pkg_temp_c_max": 45.0,
+        "npu_busy_delta_us": 25749813,
+        "npu_util_pct": 100.0,
+        "npu_mhz_mean": 1595.5,
+        "npu_mhz_max": 1633,
+        "gpu_rc6_delta_ms": 25750,
+        "gpu_active_pct": 0.0,
+        "gpu_act_mhz_mean": 0.0,
+        "gpu_act_mhz_max": 0,
+        "throttle_pl1_any": false,
+        "throttle_pl2_any": false,
+        "throttle_pl4_any": false,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 17.2,
+        "psys_w": 44.14,
+        "subdomain_30s_window": {
+          "pkg_w": 17.33,
+          "core_w": 7.06,
+          "uncore_w": 0.82,
+          "psys_w": 43.26,
+          "note": "30s window ending t=421.6 includes ~15s cooldown before solo_npu"
+        }
+      },
+      "cpu_result": null,
+      "npu_result": {
+        "device": "NPU",
+        "batch": 1,
+        "jobs": 4,
+        "duration_s": 25.8309,
+        "inferences": 4091,
+        "sentences": 4091,
+        "infer_per_s": 158.38,
+        "sent_per_s": 158.38
+      },
+      "arc_vulkan_result": null
+    },
+    "pair_npu_plus_arc_vulkan": {
+      "hw_summary": {
+        "window_t_start": 1797783437.886,
+        "window_t_end": 1797783463.68,
+        "window_dt_s": 25.794,
+        "cpu_util_pct": 13.66,
+        "cpu_mhz_mean": 2021.3,
+        "cpu_mhz_max": 4807.1,
+        "pkg_temp_c_mean": 43.3,
+        "pkg_temp_c_max": 46.0,
+        "npu_busy_delta_us": 25794327,
+        "npu_util_pct": 100.0,
+        "npu_mhz_mean": 1612.2,
+        "npu_mhz_max": 1633,
+        "gpu_rc6_delta_ms": 10638,
+        "gpu_active_pct": 58.76,
+        "gpu_act_mhz_mean": 587.5,
+        "gpu_act_mhz_max": 2000,
+        "throttle_pl1_any": false,
+        "throttle_pl2_any": false,
+        "throttle_pl4_any": true,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 26.76,
+        "psys_w": 59.26,
+        "subdomain_30s_window": {
+          "pkg_w": 20.14,
+          "core_w": 7.98,
+          "uncore_w": 0.96,
+          "psys_w": 48.34,
+          "note": "30s window ending t=451.3 includes ~17s idle/npu cooldown"
+        }
+      },
+      "cpu_result": null,
+      "npu_result": {
+        "device": "NPU",
+        "batch": 1,
+        "jobs": 4,
+        "duration_s": 25.96,
+        "inferences": 4075,
+        "sentences": 4075,
+        "infer_per_s": 156.97,
+        "sent_per_s": 156.97
+      },
+      "arc_vulkan_result": {
+        "requests": 3,
+        "duration_s": 36.3529,
+        "eval_tokens": 768,
+        "eval_tok_per_s_kernel": 21.23,
+        "eval_tok_per_s_wall": 21.13,
+        "prompt_tokens": 186,
+        "prompt_tok_per_s_kernel": 1163.77
+      }
+    },
+    "triad_cpu_plus_arc_vulkan_plus_npu": {
+      "hw_summary": {
+        "window_t_start": 1797783480.247,
+        "window_t_end": 1797783510.415,
+        "window_dt_s": 30.167,
+        "cpu_util_pct": 88.88,
+        "cpu_mhz_mean": 3287.2,
+        "cpu_mhz_max": 4400.0,
+        "pkg_temp_c_mean": 57.7,
+        "pkg_temp_c_max": 64.0,
+        "npu_busy_delta_us": 30166978,
+        "npu_util_pct": 100.0,
+        "npu_mhz_mean": 1233.1,
+        "npu_mhz_max": 1500,
+        "gpu_rc6_delta_ms": 5763,
+        "gpu_active_pct": 80.9,
+        "gpu_act_mhz_mean": 353.7,
+        "gpu_act_mhz_max": 1800,
+        "throttle_pl1_any": true,
+        "throttle_pl2_any": true,
+        "throttle_pl4_any": false,
+        "throttle_prochot_any": false
+      },
+      "rapl_power": {
+        "meter_location": "on-package Intel RAPL (not external wall meter)",
+        "interval_s": 12,
+        "pkg_w": 66.63,
+        "psys_w": 118.21
+      },
+      "cpu_result": {
+        "device": "CPU",
+        "batch": 6,
+        "jobs": 4,
+        "duration_s": 30.539,
+        "inferences": 640,
+        "sentences": 3840,
+        "infer_per_s": 20.96,
+        "sent_per_s": 125.74
+      },
+      "npu_result": {
+        "device": "NPU",
+        "batch": 1,
+        "jobs": 4,
+        "duration_s": 30.3551,
+        "inferences": 3577,
+        "sentences": 3577,
+        "infer_per_s": 117.84,
+        "sent_per_s": 117.84
+      },
+      "arc_vulkan_result": {
+        "requests": 2,
+        "duration_s": 41.8728,
+        "eval_tokens": 512,
+        "eval_tok_per_s_kernel": 12.29,
+        "eval_tok_per_s_wall": 12.23,
+        "prompt_tokens": 124,
+        "prompt_tok_per_s_kernel": 653.13
+      }
+    }
+  },
+  "derived_comparisons": {
+    "npu_vs_cpu_minilm_fp32": {
+      "npu_sent_per_s": 158.38,
+      "cpu_sent_per_s": 153.28,
+      "speedup_ratio": 1.033,
+      "npu_total_pkg_w": 17.2,
+      "cpu_total_pkg_w": 74.75,
+      "npu_incr_pkg_w_vs_idle_12_21w": 4.99,
+      "cpu_incr_pkg_w_vs_idle_12_21w": 62.54,
+      "sent_per_s_per_total_pkg_w_npu": 9.21,
+      "sent_per_s_per_total_pkg_w_cpu": 2.05,
+      "sent_per_s_per_incr_pkg_w_npu": 31.74,
+      "sent_per_s_per_incr_pkg_w_cpu": 2.45,
+      "incr_efficiency_ratio_npu_over_cpu": 12.95
+    },
+    "pair_npu_plus_arc_additivity": {
+      "npu_retention_pct": 99.11,
+      "arc_vulkan_decode_retention_pct": 96.28,
+      "sum_incr_pkg_w": 14.51,
+      "measured_pair_incr_pkg_w": 14.55
+    },
+    "triad_interference_and_aggregate": {
+      "cpu_retention_pct": 82.03,
+      "npu_retention_pct": 74.4,
+      "arc_vulkan_decode_retention_pct": 55.74,
+      "aggregate_embed_sent_per_s": 243.58,
+      "concurrent_llm_eval_tok_per_s": 12.29,
+      "cause_of_triad_slowdown": "PL1/PL2 package power-limit throttling (throttle_pl1_any=True, throttle_pl2_any=True; NPU clock 1596->1233 MHz, iGPU active clock 490->354 MHz) + shared DDR5 memory bandwidth contention; PROCHOT=False (57.7C avg / 64.0C max)."
+    }
+  }
+}

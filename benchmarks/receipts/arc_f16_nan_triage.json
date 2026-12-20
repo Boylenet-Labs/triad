@@ -1,0 +1,538 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "platform": {
+    "cpu": "Intel(R) Core(TM) Ultra 5 235T (6P+8E, 14 cores, Arrow Lake-S)",
+    "igpu": "Intel(R) Graphics (iGPU) [8086:7d67], arch=v12.70.4, 48 EUs",
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "Linux 7.0.0",
+    "compute_runtime": "libze-intel-gpu1 26.05.37020.3-1",
+    "openvino_version": "2026.4.1-22982-e213a147257-releases/2026/4"
+  },
+  "model_fixture": {
+    "repo": "Xenova/all-MiniLM-L6-v2",
+    "files_sha256": {
+      "model.onnx": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+      "model_quantized.onnx": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+      "tokenizer.json": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+    },
+    "seq_len": 256
+  },
+  "attribution_verdict": {
+    "is_compute_runtime_neo_driver_bug": false,
+    "is_openvino_40715_shared_constant_noclamp": false,
+    "is_same_family_as_openvino_41305_f16_overflow": true,
+    "root_cause": "OpenVINO f16 compression narrows Convert(int32 -> f32) MatMulInteger accumulator outputs into f16 before dequantization scaling (output_scale). Valid CPU f32 accumulator values exceed IEEE FP16 max 65504.0 in layer.4/output/dense/MatMul_quant ([-107629, +120880]) and layer.5/output/dense/MatMul_quant ([-156570, +228606]), overflowing to +-Inf on both GPU f16 (default) and CPU f16 and propagating through LayerNorm/DynamicQuantizeLinear into 100% NaN outputs.",
+    "evidence_against_neo_driver_bug": "CPU with INFERENCE_PRECISION_HINT=f16 reproduces the exact same 100% NaN output (98304/98304 at batch=1, 589824/589824 at batch=6), while GPU with INFERENCE_PRECISION_HINT=f32 or EXECUTION_MODE_HINT=ACCURACY yields 0 NaNs and matches CPU quantized f32 (pooled cosine 0.999999999999987).",
+    "evidence_against_openvino_40715": "Although OpenVINO 2026.4.1 reproduces the synthetic openvino#40715 test (16/16 NaN on both CPU f16 and GPU f16 when exp_branch=True), model_quantized.onnx has only one constant exceeding 65504.0 (/Constant_1 = -3.4028235e+38) with a single consumer (/Mul). model.onnx (FP32) contains the exact same constant and passes on both GPU f16 and CPU f16. Clamping /Constant_1 to -65504.0 still yields 98304/98304 NaNs on both GPU f16 and CPU f16.",
+    "causal_intervention_fix_test": "Clamping the 36 Convert(int32->f32) MatMul_quant output cast inputs to [-65504, 65504] drops NaNs from 100% to 0% on both GPU f16 and CPU f16 at batch=1 and batch=6 (with mild clipping drift). Full-accuracy workaround: set INFERENCE_PRECISION_HINT=f32 or EXECUTION_MODE_HINT=ACCURACY.",
+    "relation_to_openvino_41305": "Same broad defect class (unprotected FP16 overflow past 65504.0 under f16 compression) but a distinct operator pattern from #41305's ReduceSum-mean cases: here MatMulInteger int32 accumulators are cast to f16 prior to output_scale multiplication."
+  },
+  "static_constant_audit": {
+    "fp32_model": {
+      "num_ops": 896,
+      "max_float_constant_abs": 3.4028234663852886e+38,
+      "constants_over_65504_count": 1
+    },
+    "quant_model": {
+      "num_ops": 2150,
+      "max_float_constant_abs": 3.4028234663852886e+38,
+      "constants_over_65504_count": 1,
+      "constants_over_65504": [
+        {
+          "name": "/Constant_1",
+          "dtype": "<Type: 'float32'>",
+          "shape": [],
+          "min": -3.4028234663852886e+38,
+          "max": -3.4028234663852886e+38,
+          "abs_max": 3.4028234663852886e+38,
+          "exceeds_fp16_max_65504": true,
+          "nan_count": 0,
+          "inf_count": 0,
+          "consumers": [
+            {
+              "name": "/Mul",
+              "type": "Multiply"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "config_matrix_b1": {
+    "gpu_fp32_default": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": 5.44921875,
+      "cos_vs_cpu_fp32_pooled": 0.999996,
+      "cos_vs_cpu_quant_f32_pooled": 0.987603,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "f16": 130,
+        "i32": 2,
+        "f32": 2
+      }
+    },
+    "cpu_fp32_hint_f16": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": 5.45703125,
+      "cos_vs_cpu_fp32_pooled": 1.0,
+      "cos_vs_cpu_quant_f32_pooled": 0.987673,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "f32": 67,
+        "f16": 191,
+        "i32": 90,
+        "dynamic": 12
+      }
+    },
+    "gpu_quant_default": {
+      "nan_count": 98304,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": null,
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "u8": 2,
+        "f16": 478,
+        "i32": 110,
+        "f32": 62
+      }
+    },
+    "gpu_quant_hint_f16": {
+      "nan_count": 98304,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": null,
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "u8": 2,
+        "f16": 478,
+        "i32": 110,
+        "f32": 62
+      }
+    },
+    "gpu_quant_hint_f32": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": 5.767065048217773,
+      "cos_vs_cpu_fp32_pooled": 0.987687,
+      "cos_vs_cpu_quant_f32_pooled": 1.0,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "u8": 2,
+        "f32": 540,
+        "i32": 73
+      }
+    },
+    "gpu_quant_exec_accuracy": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": 5.767065048217773,
+      "cos_vs_cpu_fp32_pooled": 0.987687,
+      "cos_vs_cpu_quant_f32_pooled": 1.0,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "u8": 2,
+        "f32": 540,
+        "i32": 73
+      }
+    },
+    "gpu_quant_hint_f16_accuracy": {
+      "nan_count": 98304,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": null,
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "u8": 2,
+        "f16": 478,
+        "i32": 110,
+        "f32": 62
+      }
+    },
+    "cpu_quant_hint_f32": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": 5.767065048217773,
+      "cos_vs_cpu_fp32_pooled": 0.987687,
+      "cos_vs_cpu_quant_f32_pooled": 1.0,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "f32": 379,
+        "u8": 53,
+        "i32": 324,
+        "dynamic": 36
+      }
+    },
+    "cpu_quant_hint_f16": {
+      "nan_count": 98304,
+      "inf_count": 0,
+      "total": 98304,
+      "abs_max": null,
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null,
+      "runtime_execution_precision_counts": {
+        "i64": 6,
+        "f32": 221,
+        "f16": 237,
+        "u8": 53,
+        "i32": 330,
+        "dynamic": 36
+      }
+    }
+  },
+  "openvino_40715_synthetic_repro": {
+    "CPU_f32_exp=False": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "CPU_f32_exp=True": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "CPU_f16_exp=False": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "CPU_f16_exp=True": {
+      "nan_count": 16,
+      "inf_count": 0,
+      "unique_finite": []
+    },
+    "GPU_f32_exp=False": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "GPU_f32_exp=True": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "GPU_f16_exp=False": {
+      "nan_count": 0,
+      "inf_count": 0,
+      "unique_finite": [
+        0.0
+      ]
+    },
+    "GPU_f16_exp=True": {
+      "nan_count": 16,
+      "inf_count": 0,
+      "unique_finite": []
+    }
+  },
+  "cpu_f32_matmul_quant_peaks_quant_model": [
+    {
+      "op_name": "/encoder/layer.5/output/dense/MatMul_quant",
+      "op_type": "MatMul",
+      "dtype": "int32",
+      "min": -156570.0,
+      "max": 228606.0,
+      "abs_max": 228606.0
+    },
+    {
+      "op_name": "/encoder/layer.5/output/dense/MatMul_output_0_output_quantized_cast",
+      "op_type": "Convert",
+      "dtype": "float32",
+      "min": -156570.0,
+      "max": 228606.0,
+      "abs_max": 228606.0
+    },
+    {
+      "op_name": "/encoder/layer.4/output/dense/MatMul_quant",
+      "op_type": "MatMul",
+      "dtype": "int32",
+      "min": -107629.0,
+      "max": 120880.0,
+      "abs_max": 120880.0
+    },
+    {
+      "op_name": "/encoder/layer.4/output/dense/MatMul_output_0_output_quantized_cast",
+      "op_type": "Convert",
+      "dtype": "float32",
+      "min": -107629.0,
+      "max": 120880.0,
+      "abs_max": 120880.0
+    },
+    {
+      "op_name": "/encoder/layer.0/attention/self/query/MatMul_quant",
+      "op_type": "MatMul",
+      "dtype": "int32",
+      "min": -44656.0,
+      "max": 46086.0,
+      "abs_max": 46086.0
+    },
+    {
+      "op_name": "/encoder/layer.0/attention/self/query/MatMul_output_0_output_quantized_cast",
+      "op_type": "Convert",
+      "dtype": "float32",
+      "min": -44656.0,
+      "max": 46086.0,
+      "abs_max": 46086.0
+    }
+  ],
+  "layer4_and_layer5_overflow_trace_b1": {
+    "layer4_dense_mm_q": {
+      "cpu_f32": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -107629.0,
+        "max": 120880.0
+      },
+      "cpu_f16": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -104028.0,
+        "max": 120331.0
+      },
+      "gpu_f16": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -106095.0,
+        "max": 121495.0
+      }
+    },
+    "layer4_dense_cast_to_float": {
+      "cpu_f32": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 0,
+        "min": -107629.0,
+        "max": 120880.0
+      },
+      "cpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 22,
+        "min": -48256.0,
+        "max": 54848.0
+      },
+      "gpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 21,
+        "min": -59872.0,
+        "max": 55360.0
+      }
+    },
+    "layer4_dense_scale_mul": {
+      "cpu_f32": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 0,
+        "min": -57.955982,
+        "max": 40.236282
+      },
+      "cpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 22,
+        "min": -25.21875,
+        "max": 17.71875
+      },
+      "gpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 21,
+        "min": -32.53125,
+        "max": 18.578125
+      }
+    },
+    "layer4_layernorm_dql_multiply": {
+      "cpu_f32": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 0,
+        "min": -1369.434082,
+        "max": 2523.790283
+      },
+      "cpu_f16": {
+        "dtype": "float32",
+        "nan": 4224,
+        "inf": 0,
+        "min": -1422.0,
+        "max": 2526.0
+      },
+      "gpu_f16": {
+        "dtype": "float32",
+        "nan": 4224,
+        "inf": 0,
+        "min": -1401.0,
+        "max": 2526.0
+      }
+    },
+    "layer5_dense_mm_q": {
+      "cpu_f32": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -156570.0,
+        "max": 228606.0
+      },
+      "cpu_f16": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -127363.0,
+        "max": 99753.0
+      },
+      "gpu_f16": {
+        "dtype": "int32",
+        "nan": 0,
+        "inf": 0,
+        "min": -129369.0,
+        "max": 169939.0
+      }
+    },
+    "layer5_dense_cast_to_float": {
+      "cpu_f32": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 0,
+        "min": -156570.0,
+        "max": 228606.0
+      },
+      "cpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 2048,
+        "min": -63456.0,
+        "max": 63776.0
+      },
+      "gpu_f16": {
+        "dtype": "float32",
+        "nan": 0,
+        "inf": 12288,
+        "min": -63840.0,
+        "max": 64608.0
+      }
+    }
+  },
+  "clamped_constant_1_test": {
+    "GPU_f16_clamped": {
+      "clamped_constants": [
+        {
+          "name": "/Constant_1",
+          "orig_min": -3.4028234663852886e+38,
+          "orig_max": -3.4028234663852886e+38
+        }
+      ],
+      "output_stats": {
+        "dtype": "float32",
+        "shape": [
+          1,
+          256,
+          384
+        ],
+        "nan_count": 98304,
+        "inf_count": 0,
+        "total": 98304,
+        "min": null,
+        "max": null,
+        "abs_max": null
+      },
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null
+    },
+    "CPU_f16_clamped": {
+      "clamped_constants": [
+        {
+          "name": "/Constant_1",
+          "orig_min": -3.4028234663852886e+38,
+          "orig_max": -3.4028234663852886e+38
+        }
+      ],
+      "output_stats": {
+        "dtype": "float32",
+        "shape": [
+          1,
+          256,
+          384
+        ],
+        "nan_count": 98304,
+        "inf_count": 0,
+        "total": 98304,
+        "min": null,
+        "max": null,
+        "abs_max": null
+      },
+      "cos_vs_cpu_fp32_pooled": null,
+      "cos_vs_cpu_quant_f32_pooled": null
+    }
+  },
+  "clamped_int32_matmul_cast_test": {
+    "patched_cast_ops": 36,
+    "clamp_range_int32": [
+      -65504,
+      65504
+    ],
+    "batch_1": {
+      "gpu_f16_clamped": {
+        "nan": 0,
+        "inf": 0,
+        "total": 98304,
+        "cos_vs_cpu_quant_pooled": 0.985802
+      },
+      "cpu_f16_clamped": {
+        "nan": 0,
+        "inf": 0,
+        "total": 98304,
+        "cos_vs_cpu_quant_pooled": 0.985197
+      }
+    },
+    "batch_6": {
+      "gpu_f16_unpatched": {
+        "nan": 589824,
+        "inf": 0,
+        "total": 589824
+      },
+      "cpu_f16_unpatched": {
+        "nan": 589824,
+        "inf": 0,
+        "total": 589824
+      },
+      "gpu_f16_clamped": {
+        "nan": 0,
+        "inf": 0,
+        "total": 589824,
+        "cos_min_vs_cpu_quant_pooled": 0.988701
+      },
+      "cpu_f16_clamped": {
+        "nan": 0,
+        "inf": 0,
+        "total": 589824,
+        "cos_min_vs_cpu_quant_pooled": 0.990098
+      }
+    }
+  }
+}

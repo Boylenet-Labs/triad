@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boylenet-triad"
+version = "0.1.0"
+description = "Heterogeneous CPU, iGPU, and NPU concurrent AI workload orchestration and RAPL energy benchmarking"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Boylenet Labs" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Benchmark",
+]
+
+[project.optional-dependencies]
+ov = ["openvino>=2025.0", "numpy>=1.26", "tokenizers>=0.20"]
+charts = ["matplotlib>=3.8", "numpy>=1.26"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+triad = "triad.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["triad*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
