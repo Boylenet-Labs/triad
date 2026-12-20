@@ -205,6 +205,13 @@ python3 scripts/generate_charts.py
 
 ---
 
+## Documentation & Governance
+
+- [Quick Start](docs/QUICKSTART.md)
+- [Hardware Compatibility](docs/HARDWARE_COMPATIBILITY.md)
+- [Changelog](CHANGELOG.md) · [Citation](CITATION.cff)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
