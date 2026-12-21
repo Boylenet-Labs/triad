@@ -20,7 +20,7 @@ def _load_strict_json(path: Path) -> dict:
 
 def test_all_receipts_are_strict_rfc8259_json() -> None:
     files = sorted(RECEIPTS.glob("*.json"))
-    assert len(files) == 4
+    assert len(files) == 5
     for path in files:
         data = _load_strict_json(path)
         assert data["schema_version"] == 1

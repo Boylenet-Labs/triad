@@ -174,6 +174,16 @@ Positive control with `x = 50` (unscaled `±51,200 <= 65,504`): with the shipped
 
 ---
 
+## Orchestra Multi-System Receipts (2026-12-21)
+
+Sanitized, hash-verified multi-system follow-up results are documented in [`docs/orchestra_20261221_receipts.md`](docs/orchestra_20261221_receipts.md) with machine-readable summary [`benchmarks/receipts/orchestra_20261221_summary.json`](benchmarks/receipts/orchestra_20261221_summary.json) (all `Intel RAPL` figures remain on-package `pkg` / `psys`, NOT external wall-meter measurements):
+
+- **Arrow Lake 3-Engine Unthrottling (`H4B` / `T5`, `EXPLORATION`, `N=2`, `16 s` windows):** `4.63×` LLM (`40.50` vs `8.75 tok/s`), `876.47 MHz` Arc (`2.56×`), `-9.86%` `psys` (`116.06` vs `128.76 W`), `-30.44%` `pkg`, `2.12×` utility/`psys` W, `RC6` idle `38.60% → 14.45–16.20%`; honest `1.045×` embed miss (`hypothesis_confirmed=false`), `t=2` E-core pinning observation (`+16.9%` embed with `19.59 vs 19.72 tok/s` LLM), and protocol deviation excluded from primary `T5` scoring.
+- **Blind Automatic Node Onboarding 4-Node `F59` Replication (`H4C-Gen4`, `BOARD`):** Gen 1 `208.85%` → Gen 4 **`7.44%` mean MAPE** (`7.91%` median, `3/4` `<10%` PASS on real `O_DIRECT` NVMe); best node `208.85% → 2.77%` (**`75.44×`** error cut in `0.430 s`, every metric `<=3.08%`).
+- **ISA Reversal Replication (`H4A` / `F41`, `BOARD`, exploratory `n=2`):** Dual-Socket Xeon Skylake-SP (`Qwen3-Coder-30B-A3B Q4_K_M`, `-t 8`): `avx2_fma_256` beat `avx512_prefer512` by **`+7.28%` decode** (`16.3316` vs `15.2227 tok/s`) and **`+4.28%` prefill** (`70.0828` vs `67.2058 tok/s`), replicating prior `+8.33%` decode measurement.
+
+---
+
 ## Quick Start & Reproduction
 
 ```bash

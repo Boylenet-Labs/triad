@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "collection": "orchestra_20261221",
+  "repo": "Boylenet-Labs/triad",
+  "opsec_sanitized": true,
+  "meter_methodology": "All power figures marked intel_rapl are on-package Intel RAPL pkg and psys counters, NOT external wall-meter measurements.",
+  "h4b_t5_arrow_lake_unthrottling": {
+    "evidence_class": "EXPLORATION",
+    "tournament_scored": false,
+    "audit_note": "Valid exploratory silicon evidence; excluded from frozen T5 scoring due to alternate second Arrow Lake host (NPU 1366-1400 MHz vs 1633 MHz) and 16s windows vs frozen 32s protocol.",
+    "source_receipt_sha256_prefix": "ea11a428f8ee",
+    "hardware": "Arrow Lake Core Ultra 5 235T Node A + Arrow Lake Core Ultra 5 235T Node B",
+    "n_pairs": 2,
+    "window_s": 16.0,
+    "hypothesis_confirmed": false,
+    "comparison_2xt0_vs_1xt14": {
+      "llm_tok_s_2xt0": 40.5,
+      "llm_tok_s_1xt14": 8.75,
+      "llm_ratio_x": 4.6286,
+      "arc_mhz_2xt0": 876.47,
+      "arc_mhz_1xt14": 342.645,
+      "arc_unthrottle_ratio_x": 2.558,
+      "intel_rapl_psys_w_2xt0": 116.063,
+      "intel_rapl_psys_w_1xt14": 128.7607,
+      "psys_delta_pct": -9.8615,
+      "repeat_psys_deltas_pct": [-9.3058, -10.4062],
+      "intel_rapl_pkg_w_2xt0": 51.7108,
+      "intel_rapl_pkg_w_1xt14": 74.344,
+      "pkg_delta_pct": -30.4439,
+      "utility_per_psys_w_2xt0": 5.970898,
+      "utility_per_psys_w_1xt14": 2.820397,
+      "utility_per_psys_w_ratio_x": 2.117,
+      "embed_sent_s_2xt0": 288.0,
+      "embed_sent_s_1xt14": 275.65625,
+      "embed_ratio_x": 1.0448,
+      "embed_miss_note": "Below both 1.2x runner criterion and 1.15x frozen threshold."
+    },
+    "thread_sweep": [
+      {"threads": 0, "psys_w": 58.86, "pkg_w": 26.91, "embed_sent_s": 155.13, "llm_tok_s": 19.72, "arc_mhz": 904.41, "rc6_idle_pct": 38.6, "pl1": false},
+      {"threads": 2, "psys_w": 80.61, "pkg_w": 42.88, "embed_sent_s": 181.38, "llm_tok_s": 19.59, "arc_mhz": 1305.88, "rc6_idle_pct": 38.64, "pl1": false},
+      {"threads": 7, "psys_w": 126.22, "pkg_w": 74.9, "embed_sent_s": 253.0, "llm_tok_s": 9.69, "arc_mhz": 402.94, "rc6_idle_pct": 14.45, "pl1": true},
+      {"threads": 14, "psys_w": 115.78, "pkg_w": 66.08, "embed_sent_s": 251.09, "llm_tok_s": 8.22, "arc_mhz": 338.24, "rc6_idle_pct": 16.2, "pl1": true}
+    ]
+  },
+  "h4c_gen4_blind_onboarding_f59": {
+    "evidence_class": "VERIFICATION",
+    "audit_verdict": "BOARD",
+    "hardware_class": "OptiPlex 7010 Plus Nodes 1-4",
+    "storage_method": "ext4 O_DIRECT NVMe 64->128 MiB",
+    "target_mape_pct": 10.0,
+    "target_calibration_s": 60.0,
+    "gen1_baseline_node4": {
+      "calibration_s": 0.325,
+      "blind_mape_pct": 208.8502,
+      "verdict": "PARTIAL",
+      "page_cache_storage_artifact": true,
+      "mape_excluding_storage_pct": 247.5
+    },
+    "gen4_nodes": [
+      {"label": "OptiPlex 7010 Plus Node 1", "calibration_s": 0.3086, "stream_err_pct": -11.5432, "gemm_err_pct": -8.9673, "storage_err_pct": -5.0699, "decode_err_pct": -2.6706, "blind_mape_pct": 7.0627, "verdict": "PASS"},
+      {"label": "OptiPlex 7010 Plus Node 2", "calibration_s": 0.3819, "stream_err_pct": -21.2838, "gemm_err_pct": -9.6086, "storage_err_pct": 1.0352, "decode_err_pct": -12.7451, "blind_mape_pct": 11.1682, "verdict": "PARTIAL"},
+      {"label": "OptiPlex 7010 Plus Node 3", "calibration_s": 0.3288, "stream_err_pct": -10.409, "gemm_err_pct": -9.0434, "storage_err_pct": -2.5002, "decode_err_pct": -13.0598, "blind_mape_pct": 8.7531, "verdict": "PASS"},
+      {"label": "OptiPlex 7010 Plus Node 4", "calibration_s": 0.4301, "stream_err_pct": 3.0765, "gemm_err_pct": -3.0468, "storage_err_pct": -2.1639, "decode_err_pct": 2.7873, "blind_mape_pct": 2.7686, "verdict": "PASS"}
+    ],
+    "aggregate": {
+      "pass_count": 3,
+      "total_nodes": 4,
+      "pass_rate_pct": 75.0,
+      "mean_mape_pct": 7.4382,
+      "median_mape_pct": 7.9079,
+      "storage_ape_range_pct": [1.0352, 5.0699],
+      "same_host_node4_error_reduction_x": 75.44,
+      "same_host_node4_error_reduction_unrounded_x": 75.43425
+    },
+    "disclosures": [
+      "All bare-metal nodes reported RAPL_UNREADABLE_NO_ROOT.",
+      "Decode measurements used the documented dense-inference fallback.",
+      "Individual STREAM errors exceeded 10% on 3/4 nodes."
+    ]
+  },
+  "h4a_f41_isa_reversal": {
+    "evidence_class": "EXPLORATION",
+    "audit_verdict": "BOARD",
+    "source_receipt_sha256_prefix": "7eb715da1a3b",
+    "hardware": "Dual-Socket Xeon Skylake-SP (Platinum 8164, 8 threads)",
+    "model": "Qwen3-Coder-30B-A3B Q4_K_M",
+    "repetitions": 2,
+    "avx2_fma_256": {
+      "pp256_tok_s_mean": 70.0828,
+      "pp256_tok_s_std": 0.9749,
+      "tg128_tok_s_mean": 16.3316,
+      "tg128_tok_s_std": 0.0577
+    },
+    "avx512_prefer512": {
+      "pp256_tok_s_mean": 67.2058,
+      "pp256_tok_s_std": 1.0414,
+      "tg128_tok_s_mean": 15.2227,
+      "tg128_tok_s_std": 0.121
+    },
+    "avx2_gain_vs_avx512_pct": {
+      "pp256_prefill_pct": 4.2809,
+      "tg128_decode_pct": 7.2846
+    },
+    "prior_div3a_anchor_pct": {
+      "pp256_prefill_pct": 6.7611,
+      "tg128_decode_pct": 8.3297
+    },
+    "disclosures": [
+      "n=2 exploratory repetitions (prefill t~2.85, p~0.1).",
+      "avx512_prefer256 binary absent (rc=127).",
+      "llama-cli parity UNVERIFIED_ZERO_TOKENS (--no-conversation unsupported).",
+      "ISA identity inferred from build directory name (no binary hash or feature flags stored).",
+      "Attempt 1 tripped external UPS load guard fail-closed (96.0% >= 90.0%)."
+    ]
+  }
+}
