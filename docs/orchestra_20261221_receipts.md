@@ -37,26 +37,29 @@ All power figures labeled `Intel RAPL` are **on-package Intel RAPL `pkg` and `ps
 
 ---
 
-## 2. Blind Automatic Node Onboarding — 4-Node `F59` Replication (`H4C-Gen4`, `BOARD`)
+## 2. Automatic Node Onboarding — 4-Node `F59` Replication (`H4C` Gen 1–4, `BOARD`)
 
-- **Protocol:** Strict zero-prior-lookup, freeze-before-validate blind prediction on four bare-metal **OptiPlex 7010 Plus** systems using real `ext4` `O_DIRECT` NVMe sequential reads (`64 → 128 MiB`, zero tmpfs/page-cache warnings). Acceptance target: `<60 s` calibration and `<10%` blind MAPE across 4 workloads (`STREAM`, dense FP32 `GEMM`, `O_DIRECT` storage, quantized LLM decode proxy).
-- **Combined 4-node audit:** `VERDICT: BOARD`, `0 P0 / 0 blocking P1`.
+- **Protocol:** **Prior-receipt-blocked (2 unseen hosts, 2 development hosts)**, freeze-before-validate prediction on four bare-metal **OptiPlex 7010 Plus** systems using real `ext4` `O_DIRECT` NVMe sequential reads (`64 → 128 MiB`, zero tmpfs/page-cache warnings). Because Gen 2 iterated on Node 4's Gen 1 results and Gen 3 iterated on Node 1's Gen 2 results, **Nodes 1 and 4 are development hosts**; only **Nodes 2 and 3 are truly unseen new hosts**. Acceptance target: `<60 s` calibration and `<10%` MAPE across 4 workloads (`STREAM`, dense FP32 `GEMM`, `O_DIRECT` storage, quantized LLM decode proxy).
+- **Combined 4-node Gen 4 audit:** `VERDICT: BOARD`, `0 P0 / 0 blocking P1`.
 
-| Generation & Node | Calib (`s`) | `STREAM` Err | `GEMM` Err | Storage Err | Decode Err | Blind MAPE | Verdict |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| *Gen 1 Baseline — OptiPlex 7010 Plus Node 4* | `0.325` | `+140.11%` | `+437.89%` | `-92.90%`\* | `+164.49%` | **`208.85%`** | `PARTIAL` |
-| Gen 4 — OptiPlex 7010 Plus Node 1 | `0.309` | `-11.54%` | `-8.97%` | `-5.07%` | `-2.67%` | **`7.06%`** | **PASS** |
-| Gen 4 — OptiPlex 7010 Plus Node 2 | `0.382` | `-21.28%` | `-9.61%` | `+1.04%` | `-12.75%` | **`11.17%`** | `PARTIAL` |
-| Gen 4 — OptiPlex 7010 Plus Node 3 | `0.329` | `-10.41%` | `-9.04%` | `-2.50%` | `-13.06%` | **`8.75%`** | **PASS** |
-| **Gen 4 — OptiPlex 7010 Plus Node 4** | **`0.430`** | **`+3.08%`** | **`-3.05%`** | **`-2.16%`** | **`+2.79%`** | **`2.77%`** | **PASS** |
+| Generation, Host & Role | UTC | Receipt SHA Prefix | Calib (`s`) | `STREAM` Err | `GEMM` Err | Storage Err | Decode Err | MAPE | Verdict |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| *Gen 1 — Node 4 (dev host)* | `06:26Z` | `f199e155e660` | `0.325` | `+140.11%` | `+437.89%` | `-92.90%`\* | `+164.49%` | **`208.85%`** | `PARTIAL` |
+| *Gen 2 — Node 1 (dev host)* | `08:37Z` | `105757d11621` | `0.323` | `-18.13%` | `-9.81%` | `-10.06%`† | `-9.68%` | **`11.92%`** | `FAIL` |
+| *Gen 3 — Node 1 (dev host)* | `08:59Z` | `43f0a2d64939` | `0.259` | `+1.97%` | `-9.13%` | `+26.81%` | `+4.99%` | **`10.73%`** | `PARTIAL` |
+| Gen 4 — Node 1 (dev host) | `09:12Z` | `48be1bbe652c` | `0.309` | `-11.54%` | `-8.97%` | `-5.07%` | `-2.67%` | **`7.06%`** | **PASS** |
+| **Gen 4 — Node 2 (unseen host)** | `09:31Z` | `009e1e883ecf` | `0.382` | `-21.28%` | `-9.61%` | `+1.04%` | `-12.75%` | **`11.17%`** | `PARTIAL` |
+| **Gen 4 — Node 3 (unseen host)** | `09:32Z` | `d258c00f601d` | `0.329` | `-10.41%` | `-9.04%` | `-2.50%` | `-13.06%` | **`8.75%`** | **PASS** |
+| **Gen 4 — Node 4 (dev host)** | `09:33Z` | `8443d206e4bf` | **`0.430`** | **`+3.08%`** | **`-3.05%`** | **`-2.16%`** | **`+2.79%`** | **`2.77%`** | **PASS** |
 
 \* *Gen 1 disclosure:* Storage read hit page cache (`10,979.3 MB/s`) despite eviction request; even excluding storage, Gen 1 MAPE was `247.5%`.
+† *Gen 2 disclosure:* Storage read also hit page cache (`12,469.1 MB/s`) before `O_DIRECT` was introduced in Gen 3.
 
-- **Aggregate Gen 4 metrics (4 nodes):**
-  - Full `<10%` PASS rate: **`3/4` (`75%`)**.
-  - Mean MAPE: **`7.44%`** (`7.4382%`); Median MAPE: **`7.91%`** (`7.9079%`).
-  - Storage APE range: **`1.04%–5.07%`** (`1.0352%–5.0699%`).
-  - Same-host improvement (Node 4): **`208.85% → 2.77%`** = **`75.44×` error reduction** (`75.434×` unrounded) in `0.430 s`, with every single metric `<=3.08%` error.
+- **Aggregate Gen 4 metrics (4 nodes; unseen vs dev split disclosed):**
+  - **Truly unseen new-host replication (Nodes 2 & 3 only):** **`1/2` (`50%`) `<10%` PASS** (`Node 2: 11.17% PARTIAL`, `Node 3: 8.75% PASS`).
+  - **All 4 nodes combined (incl. 2 dev hosts):** **`3/4` (`75%`) `<10%` PASS**; mean MAPE **`7.44%`** (`7.4382%`); median MAPE **`7.91%`** (`7.9079%`).
+  - Storage APE range (Gen 4): **`1.04%–5.07%`** (`1.0352%–5.0699%`).
+  - Same-host dev-iteration improvement (Node 4, Gen 1 → Gen 4): **`208.85% → 2.77%`** = **`75.44×` error reduction** (`75.434×` unrounded) in `0.430 s`, with every single metric `<=3.08%` error.
 - **Disclosures:** All bare-metal nodes reported `RAPL_UNREADABLE_NO_ROOT` (safe thermal/power guards verified). Decode validations used the documented dense-inference fallback. Individual `STREAM` errors exceeded `10%` on `3/4` nodes (aggregate MAPE determines `PASS`).
 
 ---

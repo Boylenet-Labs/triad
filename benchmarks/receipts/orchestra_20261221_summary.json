@@ -45,24 +45,68 @@
   "h4c_gen4_blind_onboarding_f59": {
     "evidence_class": "VERIFICATION",
     "audit_verdict": "BOARD",
+    "protocol_label": "prior_receipt_blocked_2_unseen_2_dev_hosts",
     "hardware_class": "OptiPlex 7010 Plus Nodes 1-4",
     "storage_method": "ext4 O_DIRECT NVMe 64->128 MiB",
     "target_mape_pct": 10.0,
     "target_calibration_s": 60.0,
-    "gen1_baseline_node4": {
-      "calibration_s": 0.325,
-      "blind_mape_pct": 208.8502,
-      "verdict": "PARTIAL",
-      "page_cache_storage_artifact": true,
-      "mape_excluding_storage_pct": 247.5
-    },
+    "development_history": [
+      {
+        "generation": "Gen 1",
+        "label": "OptiPlex 7010 Plus Node 4",
+        "host_role": "development",
+        "timestamp_utc": "2026-12-21T06:26:33Z",
+        "source_receipt_sha256_prefix": "f199e155e660",
+        "calibration_s": 0.325,
+        "stream_err_pct": 140.1122,
+        "gemm_err_pct": 437.8934,
+        "storage_err_pct": -92.9017,
+        "decode_err_pct": 164.4934,
+        "mape_pct": 208.8502,
+        "verdict": "PARTIAL",
+        "page_cache_storage_artifact": true,
+        "mape_excluding_storage_pct": 247.5
+      },
+      {
+        "generation": "Gen 2",
+        "label": "OptiPlex 7010 Plus Node 1",
+        "host_role": "development",
+        "timestamp_utc": "2026-12-21T08:37:18Z",
+        "source_receipt_sha256_prefix": "105757d11621",
+        "calibration_s": 0.3234,
+        "stream_err_pct": -18.1326,
+        "gemm_err_pct": -9.8103,
+        "storage_err_pct": -10.0576,
+        "decode_err_pct": -9.6827,
+        "mape_pct": 11.9208,
+        "verdict": "FAIL",
+        "page_cache_storage_artifact": true
+      },
+      {
+        "generation": "Gen 3",
+        "label": "OptiPlex 7010 Plus Node 1",
+        "host_role": "development",
+        "timestamp_utc": "2026-12-21T08:59:36Z",
+        "source_receipt_sha256_prefix": "43f0a2d64939",
+        "calibration_s": 0.2586,
+        "stream_err_pct": 1.971,
+        "gemm_err_pct": -9.1313,
+        "storage_err_pct": 26.8146,
+        "decode_err_pct": 4.9893,
+        "mape_pct": 10.7265,
+        "verdict": "PARTIAL"
+      }
+    ],
     "gen4_nodes": [
-      {"label": "OptiPlex 7010 Plus Node 1", "calibration_s": 0.3086, "stream_err_pct": -11.5432, "gemm_err_pct": -8.9673, "storage_err_pct": -5.0699, "decode_err_pct": -2.6706, "blind_mape_pct": 7.0627, "verdict": "PASS"},
-      {"label": "OptiPlex 7010 Plus Node 2", "calibration_s": 0.3819, "stream_err_pct": -21.2838, "gemm_err_pct": -9.6086, "storage_err_pct": 1.0352, "decode_err_pct": -12.7451, "blind_mape_pct": 11.1682, "verdict": "PARTIAL"},
-      {"label": "OptiPlex 7010 Plus Node 3", "calibration_s": 0.3288, "stream_err_pct": -10.409, "gemm_err_pct": -9.0434, "storage_err_pct": -2.5002, "decode_err_pct": -13.0598, "blind_mape_pct": 8.7531, "verdict": "PASS"},
-      {"label": "OptiPlex 7010 Plus Node 4", "calibration_s": 0.4301, "stream_err_pct": 3.0765, "gemm_err_pct": -3.0468, "storage_err_pct": -2.1639, "decode_err_pct": 2.7873, "blind_mape_pct": 2.7686, "verdict": "PASS"}
+      {"label": "OptiPlex 7010 Plus Node 1", "host_role": "development", "timestamp_utc": "2026-12-21T09:12:15Z", "source_receipt_sha256_prefix": "48be1bbe652c", "calibration_s": 0.3086, "stream_err_pct": -11.5432, "gemm_err_pct": -8.9673, "storage_err_pct": -5.0699, "decode_err_pct": -2.6706, "mape_pct": 7.0627, "verdict": "PASS"},
+      {"label": "OptiPlex 7010 Plus Node 2", "host_role": "unseen", "timestamp_utc": "2026-12-21T09:31:41Z", "source_receipt_sha256_prefix": "009e1e883ecf", "calibration_s": 0.3819, "stream_err_pct": -21.2838, "gemm_err_pct": -9.6086, "storage_err_pct": 1.0352, "decode_err_pct": -12.7451, "mape_pct": 11.1682, "verdict": "PARTIAL"},
+      {"label": "OptiPlex 7010 Plus Node 3", "host_role": "unseen", "timestamp_utc": "2026-12-21T09:32:32Z", "source_receipt_sha256_prefix": "d258c00f601d", "calibration_s": 0.3288, "stream_err_pct": -10.409, "gemm_err_pct": -9.0434, "storage_err_pct": -2.5002, "decode_err_pct": -13.0598, "mape_pct": 8.7531, "verdict": "PASS"},
+      {"label": "OptiPlex 7010 Plus Node 4", "host_role": "development", "timestamp_utc": "2026-12-21T09:33:08Z", "source_receipt_sha256_prefix": "8443d206e4bf", "calibration_s": 0.4301, "stream_err_pct": 3.0765, "gemm_err_pct": -3.0468, "storage_err_pct": -2.1639, "decode_err_pct": 2.7873, "mape_pct": 2.7686, "verdict": "PASS"}
     ],
     "aggregate": {
+      "unseen_new_host_pass_count": 1,
+      "unseen_new_host_total": 2,
+      "unseen_new_host_pass_rate_pct": 50.0,
       "pass_count": 3,
       "total_nodes": 4,
       "pass_rate_pct": 75.0,
@@ -73,6 +117,7 @@
       "same_host_node4_error_reduction_unrounded_x": 75.43425
     },
     "disclosures": [
+      "Nodes 1 and 4 were development hosts used across Gen 1-4 iteration (Gen 2: 11.92% FAIL, Gen 3: 10.73% PARTIAL on Node 1 before Gen 4: 7.06% PASS); only Nodes 2 and 3 were unseen new hosts (1/2 PASS).",
       "All bare-metal nodes reported RAPL_UNREADABLE_NO_ROOT.",
       "Decode measurements used the documented dense-inference fallback.",
       "Individual STREAM errors exceeded 10% on 3/4 nodes."
