@@ -26,6 +26,9 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 [project.scripts]
 triad = "triad.__main__:main"
 
+[project.entry-points."boylenet.ecosystem.v1"]
+triad = "triad.ecosystem:get_capability"
+
 [tool.setuptools.packages.find]
 include = ["triad*"]
 
