@@ -404,7 +404,10 @@ def _is_real_number(value: object) -> bool:
 def _to_finite_float(value: object, *, field_name: str) -> float:
     if not _is_real_number(value):
         raise ValueError(f"{field_name} must be a real number (not bool), got {type(value)!r}")
-    num = float(value)  # type: ignore[arg-type]
+    try:
+        num = float(value)  # type: ignore[arg-type]
+    except OverflowError as exc:
+        raise ValueError(f"{field_name} overflows finite IEEE-754 float") from exc
     if not math.isfinite(num):
         raise ValueError(f"{field_name} must be finite, got {value!r}")
     return num
@@ -436,10 +439,16 @@ def _display_type_name(value: object) -> str:
 
 
 def _encode_telemetry_field(value: Any) -> Any:
-    if isinstance(value, Enum):
-        return value.value
-    if value is None or isinstance(value, (bool, str, int)):
+    if value is None or type(value) is bool or type(value) is str:
         return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        try:
+            as_float = float(value)
+        except OverflowError:
+            return {_NONFINITE_TAG: "inf" if value > 0 else "-inf"}
+        if not math.isfinite(as_float):
+            return {_NONFINITE_TAG: "inf" if value > 0 else "-inf"}
+        return int(value)
     if isinstance(value, float):
         if math.isnan(value):
             return {_NONFINITE_TAG: "nan"}
@@ -447,10 +456,40 @@ def _encode_telemetry_field(value: Any) -> Any:
             return {_NONFINITE_TAG: "inf" if value > 0.0 else "-inf"}
         if _is_negative_zero(value):
             return {_NONFINITE_TAG: "-0.0"}
-        return value
+        return float(value)
     if isinstance(value, _InvalidTypeMarker):
         return {_INVALID_TYPE_TAG: value.type_name}
     return {_INVALID_TYPE_TAG: type(value).__name__}
+
+
+def _encode_enum_field(value: Any, *, enum_cls: type[Enum], allow_none: bool) -> Any:
+    if isinstance(value, enum_cls):
+        return value.value
+    if allow_none and value is None:
+        return None
+    return {_INVALID_TYPE_TAG: _display_type_name(value)}
+
+
+def _encode_bool_field(value: Any) -> Any:
+    if value is None or type(value) is bool:
+        return value
+    return {_INVALID_TYPE_TAG: _display_type_name(value)}
+
+
+def _encode_invalid_telemetry(value: Any) -> Any:
+    if type(value) is bool or type(value) is str:
+        return value
+    if type(value) is int:
+        try:
+            as_float = float(value)
+        except OverflowError:
+            return {_INVALID_TYPE_TAG: "int"}
+        if not math.isfinite(as_float):
+            return {_INVALID_TYPE_TAG: "int"}
+        return value
+    if type(value) is float:
+        return _encode_telemetry_field(value)
+    return {_INVALID_TYPE_TAG: _display_type_name(value)}
 
 
 def _decode_telemetry_field(value: Any) -> Any:
@@ -472,7 +511,15 @@ def _decode_telemetry_field(value: Any) -> Any:
 
 
 def _check_json_tree_clean(value: Any, *, path: str) -> None:
-    if value is None or isinstance(value, (bool, str, int)):
+    if value is None or isinstance(value, (bool, str)):
+        return
+    if isinstance(value, int):
+        try:
+            as_float = float(value)
+        except OverflowError as exc:
+            raise ValueError(f"NON_FINITE_VALUE: integer overflows finite float at {path}") from exc
+        if not math.isfinite(as_float):
+            raise ValueError(f"NON_FINITE_VALUE: integer overflows finite float at {path}")
         return
     if isinstance(value, float):
         if not math.isfinite(value):
@@ -523,7 +570,12 @@ def require_zero_speculative_credit(
             f"{RejectionCode.INVALID_TYPE.value}: {field_name} must be a real number, "
             f"got {_display_type_name(value)}"
         )
-    credit = float(value)  # type: ignore[arg-type]
+    try:
+        credit = float(value)  # type: ignore[arg-type]
+    except OverflowError as exc:
+        raise ValueError(
+            f"{RejectionCode.NON_FINITE_VALUE.value}: {field_name} must be finite"
+        ) from exc
     if not math.isfinite(credit):
         raise ValueError(f"{RejectionCode.NON_FINITE_VALUE.value}: {field_name} must be finite")
     if _is_negative_zero(credit):
@@ -695,6 +747,13 @@ def _validate_now_s(now_s: float) -> float:
     return _normalize_zero(ts)
 
 
+def _validate_min_required_mem_gb(request: WorkloadRequest, policy: ScoringPolicy) -> float:
+    min_required_mem = request.required_mem_gb + policy.min_reserve_mem_gb
+    if not math.isfinite(min_required_mem):
+        raise ValueError("request.required_mem_gb + policy.min_reserve_mem_gb must be finite")
+    return min_required_mem
+
+
 def _check_unique_candidates(candidates: Sequence[CandidateNode]) -> None:
     seen: set[str] = set()
     for cand in candidates:
@@ -724,7 +783,13 @@ def _validate_numeric_field(
         codes.append(RejectionCode.INVALID_TYPE)
         details.append(f"{field_name} must be a real number, got {_display_type_name(value)}")
         return None
-    num = float(value)  # type: ignore[arg-type]
+    try:
+        num = float(value)  # type: ignore[arg-type]
+    except OverflowError:
+        sign_label = "-inf" if isinstance(value, int) and value < 0 else "inf"
+        codes.append(RejectionCode.NON_FINITE_VALUE)
+        details.append(f"{field_name} must be finite, got {sign_label}")
+        return None
     if not math.isfinite(num):
         codes.append(RejectionCode.NON_FINITE_VALUE)
         details.append(f"{field_name} must be finite, got {value!r}")
@@ -757,11 +822,7 @@ def _evaluate_candidate(
 
     node_id = candidate.node_id
     tier_raw: object = candidate.tier
-    tier_label: str | None = (
-        tier_raw.value
-        if isinstance(tier_raw, ComputeTier)
-        else (tier_raw if isinstance(tier_raw, str) else None)
-    )
+    tier_label: str | None = tier_raw.value if isinstance(tier_raw, ComputeTier) else None
     if not isinstance(node_id, str) or not node_id.strip() or node_id != node_id.strip():
         codes.append(RejectionCode.INVALID_NODE_ID)
         details.append(f"invalid node_id: {node_id!r}")
@@ -771,7 +832,9 @@ def _evaluate_candidate(
         tier = tier_raw
     else:
         codes.append(RejectionCode.INVALID_TIER)
-        details.append(f"invalid compute tier: {tier_raw!r}")
+        details.append(
+            f"invalid compute tier: expected ComputeTier, got {_display_type_name(tier_raw)}"
+        )
 
     if tier is not None and tier not in request.allowed_tiers:
         codes.append(RejectionCode.TIER_NOT_ALLOWED)
@@ -831,7 +894,10 @@ def _evaluate_candidate(
         meter_source = tel.meter_source
     else:
         codes.append(RejectionCode.INVALID_METER_SOURCE)
-        details.append(f"invalid meter_source: {tel.meter_source!r}")
+        details.append(
+            "invalid meter_source: expected MeterSource, "
+            f"got {_display_type_name(tel.meter_source)}"
+        )
 
     includes_wall: bool | None = None
     if tel.includes_wall_overhead is None:
@@ -950,9 +1016,7 @@ def _evaluate_candidate(
         codes.append(RejectionCode.THERMAL_LIMIT_EXCEEDED)
         details.append(f"thermal_c={thermal_c!r} >= max_thermal_c={policy.max_thermal_c!r}")
 
-    min_required_mem = request.required_mem_gb + policy.min_reserve_mem_gb
-    if not math.isfinite(min_required_mem):
-        raise ValueError("request.required_mem_gb + policy.min_reserve_mem_gb must be finite")
+    min_required_mem = _validate_min_required_mem_gb(request, policy)
     if avail_mem_gb is not None and avail_mem_gb < min_required_mem:
         codes.append(RejectionCode.INSUFFICIENT_MEMORY)
         details.append(f"available_mem_gb={avail_mem_gb!r} < required+reserve={min_required_mem!r}")
@@ -1096,6 +1160,7 @@ def score_placement(
     """
     active_policy = _validate_policy(policy if policy is not None else ScoringPolicy())
     active_request = _validate_request(request)
+    _validate_min_required_mem_gb(active_request, active_policy)
     active_now_s = _validate_now_s(now_s)
     _check_unique_candidates(candidates)
 
@@ -1235,41 +1300,38 @@ def _serialize_request(request: WorkloadRequest) -> dict[str, Any]:
 
 
 def _serialize_candidate(candidate: CandidateNode) -> dict[str, Any]:
-    tel_dict: dict[str, Any] | None
+    encoded_tier = _encode_enum_field(candidate.tier, enum_cls=ComputeTier, allow_none=False)
     if candidate.telemetry is None:
-        tel_dict = None
-    elif isinstance(candidate.telemetry, NodeTelemetry):
+        return {
+            "node_id": candidate.node_id,
+            "tier": encoded_tier,
+            "telemetry": None,
+        }
+    if isinstance(candidate.telemetry, NodeTelemetry):
         tel = candidate.telemetry
-        tel_dict = {
+        tel_dict: dict[str, Any] = {
             "measured_power_w": _encode_telemetry_field(tel.measured_power_w),
             "jobs_per_s": _encode_telemetry_field(tel.jobs_per_s),
             "tokens_per_s": _encode_telemetry_field(tel.tokens_per_s),
             "sample_timestamp_s": _encode_telemetry_field(tel.sample_timestamp_s),
-            "meter_source": _encode_telemetry_field(tel.meter_source),
-            "includes_wall_overhead": _encode_telemetry_field(tel.includes_wall_overhead),
+            "meter_source": _encode_enum_field(
+                tel.meter_source, enum_cls=MeterSource, allow_none=True
+            ),
+            "includes_wall_overhead": _encode_bool_field(tel.includes_wall_overhead),
             "thermal_c": _encode_telemetry_field(tel.thermal_c),
             "available_mem_gb": _encode_telemetry_field(tel.available_mem_gb),
-            "healthy": _encode_telemetry_field(tel.healthy),
+            "healthy": _encode_bool_field(tel.healthy),
             "speculative_credit_w": _encode_telemetry_field(tel.speculative_credit_w),
         }
-    else:
         return {
             "node_id": candidate.node_id,
-            "tier": (
-                candidate.tier.value
-                if isinstance(candidate.tier, ComputeTier)
-                else _encode_telemetry_field(candidate.tier)
-            ),
-            "telemetry": _encode_telemetry_field(candidate.telemetry),
+            "tier": encoded_tier,
+            "telemetry": tel_dict,
         }
     return {
         "node_id": candidate.node_id,
-        "tier": (
-            candidate.tier.value
-            if isinstance(candidate.tier, ComputeTier)
-            else _encode_telemetry_field(candidate.tier)
-        ),
-        "telemetry": tel_dict,
+        "tier": encoded_tier,
+        "telemetry": _encode_invalid_telemetry(candidate.telemetry),
     }
 
 
@@ -1312,6 +1374,7 @@ def build_replay_record(
     """Score placement and emit a deterministic, SHA-256-sealed ``ReplayRecord``."""
     active_policy = _validate_policy(policy if policy is not None else ScoringPolicy())
     active_request = _validate_request(request)
+    _validate_min_required_mem_gb(active_request, active_policy)
     active_now_s = _validate_now_s(now_s)
     _check_unique_candidates(candidates)
 
@@ -1468,7 +1531,7 @@ def _parse_candidate_dict(data: Any) -> CandidateNode:
     if not isinstance(raw_tel, Mapping):
         decoded_tel = _decode_telemetry_field(raw_tel)
         return CandidateNode(node_id=node_id, tier=tier_val, telemetry=decoded_tel)
-    if len(raw_tel) == 1 and _INVALID_TYPE_TAG in raw_tel:
+    if len(raw_tel) == 1 and (_INVALID_TYPE_TAG in raw_tel or _NONFINITE_TAG in raw_tel):
         return CandidateNode(
             node_id=node_id,
             tier=tier_val,
@@ -1607,6 +1670,7 @@ def verify_replay_record(record: ReplayRecord | Mapping[str, Any]) -> ReplayVeri
         now_s = _validate_now_s(payload["now_s"])
         policy = _parse_policy_dict(payload["policy"])
         request = _parse_request_dict(payload["request"])
+        _validate_min_required_mem_gb(request, policy)
         raw_candidates = payload["candidates"]
         if not isinstance(raw_candidates, list):
             raise ValueError("INVALID_TYPE: candidates must be a list")

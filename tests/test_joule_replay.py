@@ -39,7 +39,7 @@ from triad.joule_replay import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-import opsec_hygiene_check  # noqa: E402
+import opsec_hygiene_check  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _make_node(
@@ -613,6 +613,187 @@ def test_module_pure_stdlib_no_asserts_and_python_dash_o(tmp_path: Path) -> None
     )
     payload = json.loads(proc.stdout)
     assert payload == {"selected": "igpu-01", "verified": True}
+
+
+def test_huge_rfc8259_integers_fail_closed_without_overflow_error() -> None:
+    huge = 10**400
+    neg_huge = -(10**400)
+    extreme = 10**5000
+    req = WorkloadRequest(request_id="huge-int-check", objective=ScoringObjective.JOBS_PER_KWH)
+    fleet = build_synthetic_fleet(now_s=1_000.0)
+    base_dict = build_replay_record(req, fleet, now_s=1_000.0).to_dict()
+
+    # 1. Direct helper / caller-argument entry points raise ValueError (never OverflowError).
+    for bad_int in (huge, neg_huge, extreme):
+        with pytest.raises(ValueError):
+            require_zero_speculative_credit(bad_int)
+        with pytest.raises(ValueError):
+            compute_jobs_per_kwh(bad_int, 100.0)
+        with pytest.raises(ValueError):
+            compute_mJ_per_tok(100.0, bad_int)
+        with pytest.raises(ValueError):
+            score_placement(req, fleet, now_s=bad_int)
+        with pytest.raises(ValueError):
+            score_placement(req, fleet, policy=ScoringPolicy(max_staleness_s=bad_int), now_s=1000.0)
+        with pytest.raises(ValueError):
+            score_placement(
+                req,
+                fleet,
+                policy=ScoringPolicy(speculative_credit_w=bad_int),
+                now_s=1_000.0,
+            )
+        with pytest.raises(ValueError):
+            score_placement(
+                WorkloadRequest(
+                    request_id="huge-req",
+                    objective=ScoringObjective.JOBS_PER_KWH,
+                    required_mem_gb=bad_int,
+                ),
+                fleet,
+                now_s=1_000.0,
+            )
+
+    # 2. Valid RFC 8259 JSON with huge integers fails closed cleanly in verify_replay_json.
+    for mutator in (
+        lambda d: d.__setitem__("now_s", huge),
+        lambda d: d.__setitem__("now_s", neg_huge),
+        lambda d: d["policy"].__setitem__("max_staleness_s", huge),
+        lambda d: d["policy"].__setitem__("speculative_credit_w", huge),
+        lambda d: d["request"].__setitem__("required_mem_gb", huge),
+        lambda d: d["candidates"][0]["telemetry"].__setitem__("measured_power_w", huge),
+        lambda d: d["candidates"][0]["telemetry"].__setitem__("speculative_credit_w", huge),
+        lambda d: d["result"]["ranked"][0].__setitem__("measured_power_w", huge),
+    ):
+        tampered = copy.deepcopy(base_dict)
+        mutator(tampered)
+        ver_mem = verify_replay_record(tampered)
+        assert ver_mem.verified is False
+        assert any("NON_FINITE_VALUE" in r for r in ver_mem.reasons)
+        ver_json = verify_replay_json(json.dumps(tampered))
+        assert ver_json.verified is False
+        assert any("NON_FINITE_VALUE" in r for r in ver_json.reasons)
+
+    # 3. Huge integers inside candidate telemetry produce clean RejectionRecords and replay cleanly.
+    candidates = [
+        _make_node("node-01", measured_power_w=huge),
+        _make_node("node-02", jobs_per_s=neg_huge),
+        _make_node("node-03", speculative_credit_w=huge),
+        _make_node("node-04", speculative_credit_w=neg_huge),
+        _make_node("node-05", measured_power_w=extreme),
+        _make_node("node-06", healthy=huge),
+        _make_node("node-07", meter_source=huge),
+        CandidateNode(node_id="node-08", tier=huge, telemetry=fleet[0].telemetry),  # type: ignore[arg-type]
+        CandidateNode(node_id="node-09", tier=ComputeTier.CPU, telemetry=huge),  # type: ignore[arg-type]
+    ]
+    res = score_placement(req, candidates, now_s=1_000.0)
+    assert res.admitted is False
+    by_id = {r.node_id: set(r.codes) for r in res.rejected}
+    assert RejectionCode.NON_FINITE_VALUE in by_id["node-01"]
+    assert RejectionCode.NON_FINITE_VALUE in by_id["node-02"]
+    assert RejectionCode.NON_FINITE_VALUE in by_id["node-03"]
+    assert RejectionCode.NON_FINITE_VALUE in by_id["node-04"]
+    assert RejectionCode.NON_FINITE_VALUE in by_id["node-05"]
+    assert RejectionCode.INVALID_TYPE in by_id["node-06"]
+    assert RejectionCode.INVALID_METER_SOURCE in by_id["node-07"]
+    assert RejectionCode.INVALID_TIER in by_id["node-08"]
+    assert RejectionCode.INVALID_TYPE in by_id["node-09"]
+
+    rec = build_replay_record(req, candidates, now_s=1_000.0)
+    ver = verify_replay_json(rec.to_json())
+    assert ver.verified is True, ver.reasons
+
+
+def test_invalid_enum_strings_and_nonfinite_telemetry_round_trip() -> None:
+    req = WorkloadRequest(request_id="roundtrip-invalid", objective=ScoringObjective.JOBS_PER_KWH)
+    candidates: list[CandidateNode] = [
+        _make_node("node-01", tier="CPU"),  # type: ignore[arg-type]
+        _make_node("node-02", tier="GPU"),  # type: ignore[arg-type]
+        _make_node("node-03", tier="BOGUS"),  # type: ignore[arg-type]
+        _make_node("node-04", tier=MeterSource.EXTERNAL_WALL_METER),  # type: ignore[arg-type]
+        _make_node("node-05", tier=None),  # type: ignore[arg-type]
+        _make_node("node-06", tier=complex(1.0, 2.0)),  # type: ignore[arg-type]
+        _make_node("node-07", meter_source="external_wall_meter"),
+        _make_node("node-08", meter_source="rapl_pkg", includes_wall_overhead=False),
+        _make_node("node-09", meter_source="bogus_meter"),
+        _make_node("node-10", meter_source=ComputeTier.CPU),
+        _make_node("node-11", meter_source=complex(1.0, 2.0)),
+        CandidateNode(node_id="node-12", tier=ComputeTier.CPU, telemetry=float("nan")),  # type: ignore[arg-type]
+        CandidateNode(node_id="node-13", tier=ComputeTier.CPU, telemetry=float("inf")),  # type: ignore[arg-type]
+        CandidateNode(node_id="node-14", tier=ComputeTier.CPU, telemetry=float("-inf")),  # type: ignore[arg-type]
+        CandidateNode(node_id="node-15", tier=ComputeTier.CPU, telemetry=-0.0),  # type: ignore[arg-type]
+        CandidateNode(node_id="node-16", tier=ComputeTier.CPU, telemetry=ComputeTier.CPU),  # type: ignore[arg-type]
+        _make_node("node-17", measured_power_w=ComputeTier.CPU),
+    ]
+    res = score_placement(req, candidates, now_s=1_000.0)
+    assert res.admitted is False
+    by_id = {r.node_id: set(r.codes) for r in res.rejected}
+    for nid in ("node-01", "node-02", "node-03", "node-04", "node-05", "node-06"):
+        assert RejectionCode.INVALID_TIER in by_id[nid]
+    for nid in ("node-07", "node-08", "node-09", "node-10", "node-11"):
+        assert RejectionCode.INVALID_METER_SOURCE in by_id[nid]
+    for nid in ("node-12", "node-13", "node-14", "node-15", "node-16", "node-17"):
+        assert RejectionCode.INVALID_TYPE in by_id[nid]
+
+    rec = build_replay_record(req, candidates, now_s=1_000.0)
+    by_cand = {c["node_id"]: c for c in rec.candidates}
+    # Plain strings matching enum values must retain invalid-type markers, never bare enum strings.
+    assert by_cand["node-01"]["tier"] == {"__triad_invalid_type__": "str"}
+    assert by_cand["node-07"]["telemetry"]["meter_source"] == {"__triad_invalid_type__": "str"}
+    assert by_cand["node-12"]["telemetry"] == {"__triad_float__": "nan"}
+    assert by_cand["node-13"]["telemetry"] == {"__triad_float__": "inf"}
+    assert by_cand["node-14"]["telemetry"] == {"__triad_float__": "-inf"}
+    assert by_cand["node-15"]["telemetry"] == {"__triad_float__": "-0.0"}
+
+    raw_json = rec.to_json()
+    assert "NaN" not in raw_json and "Infinity" not in raw_json
+    ver = verify_replay_json(raw_json)
+    assert ver.verified is True, ver.reasons
+
+    # Tampering serialized invalid-type tag back to bare enum string must fail verification.
+    tampered_tier = rec.to_dict()
+    next(c for c in tampered_tier["candidates"] if c["node_id"] == "node-01")["tier"] = "CPU"
+    assert verify_replay_record(tampered_tier).verified is False
+
+    tampered_meter = rec.to_dict()
+    next(c for c in tampered_meter["candidates"] if c["node_id"] == "node-07")["telemetry"][
+        "meter_source"
+    ] = "external_wall_meter"
+    assert verify_replay_record(tampered_meter).verified is False
+
+    tampered_tel = rec.to_dict()
+    next(c for c in tampered_tel["candidates"] if c["node_id"] == "node-12")["telemetry"] = {
+        "__triad_float__": "bogus"
+    }
+    assert verify_replay_record(tampered_tel).verified is False
+
+
+def test_required_plus_reserve_mem_overflow_consistent_for_empty_and_nonempty_candidates() -> None:
+    req = WorkloadRequest(
+        request_id="mem-overflow",
+        objective=ScoringObjective.JOBS_PER_KWH,
+        required_mem_gb=1e308,
+    )
+    policy = ScoringPolicy(min_reserve_mem_gb=1e308)
+    valid_node = _make_node("node-01")
+    none_tel_node = CandidateNode(node_id="node-02", tier=ComputeTier.CPU, telemetry=None)
+
+    for candidate_list in ((), [none_tel_node], [valid_node]):
+        with pytest.raises(ValueError, match="must be finite"):
+            score_placement(req, candidate_list, policy=policy, now_s=1_000.0)
+        with pytest.raises(ValueError, match="must be finite"):
+            build_replay_record(req, candidate_list, policy=policy, now_s=1_000.0)
+
+    # Tampered replay JSON with overflowing required_mem_gb + min_reserve_mem_gb fails cleanly.
+    valid_rec = build_replay_record(
+        WorkloadRequest(request_id="ok", objective=ScoringObjective.JOBS_PER_KWH),
+        [valid_node],
+        now_s=1_000.0,
+    ).to_dict()
+    valid_rec["request"]["required_mem_gb"] = 1e308
+    valid_rec["policy"]["min_reserve_mem_gb"] = 1e308
+    ver = verify_replay_json(json.dumps(valid_rec))
+    assert ver.verified is False
+    assert any("must be finite" in r for r in ver.reasons)
 
 
 def test_new_files_opsec_clean() -> None:
